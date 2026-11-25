@@ -1,0 +1,5 @@
+services:
+  user-frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile

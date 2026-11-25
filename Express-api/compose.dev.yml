@@ -1,0 +1,24 @@
+# compose.dev.yml
+services:
+  express:
+    user: "node"
+    build:
+      target: development
+    env_file:
+      - .env.development
+    environment:
+      NODE_OPTIONS: "--dns-result-order=ipv4first --no-network-family-autoselection"
+    ports:
+      - "4000:4000"
+    volumes:
+      - .:/app
+      - node_modules:/app/node_modules
+
+    command: [ "npm", "run", "dev" ]
+
+  mongo:
+    ports:
+      - "27017:27017"
+
+volumes:
+  node_modules:

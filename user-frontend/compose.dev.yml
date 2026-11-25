@@ -1,0 +1,21 @@
+services:
+  user-frontend:
+    build:
+      target: development
+
+    env_file:
+      - .env.development
+
+    ports:
+      - "3000:3000"
+
+    volumes:
+      - .:/app
+      - user_node_modules:/app/node_modules
+      - user_next:/app/.next
+
+    restart: unless-stopped
+
+volumes:
+  user_node_modules:
+  user_next:

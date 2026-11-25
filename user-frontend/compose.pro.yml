@@ -1,0 +1,23 @@
+services:
+  user-frontend:
+    build:
+      target: development
+
+    environment:
+      NODE_ENV: development
+      API_URL: http://backend:4000/api/v1
+      NEXT_PUBLIC_API_URL: http://localhost:4000/api/v1
+
+    ports:
+      - "3000:3000"
+
+    volumes:
+      - .:/app
+      - user_node_modules:/app/node_modules
+      - user_next:/app/.next
+
+    restart: unless-stopped
+
+volumes:
+  user_node_modules:
+  user_next:
