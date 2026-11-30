@@ -1,7 +1,8 @@
-const Home = () => {
+import PropertyList from "./property/page";
+const Home = async () => {
   return (
     <>
-      <h1>this is homepage</h1>
+      <PropertyList/>
     </>
   );
 };

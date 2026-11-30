@@ -2,16 +2,6 @@ import Link from "next/link";
 
 import Search from "./Search";
 
-import {
-  NavigationMenu,
-  NavigationMenuList,
-  NavigationMenuItem,
-  NavigationMenuLink,
-  NavigationMenuTrigger,
-  NavigationMenuContent,
-  NavigationMenuIndicator,
-} from "@/components/ui/navigation-menu";
-
 import Logo from "./Logo";
 import Menu from "./Menu";
 
@@ -21,7 +11,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 const NavBar = () => {
   return (
     <>
-      <div className="flex flex-wrap w-full justify-between items-center p-4 shadow-sm  md:px-4 md:py-0 ">
+      <div className="bg-white sticky shadow-sm  top-0 z-50 flex flex-wrap w-full mx-auto justify-between items-center p-4 md:px-4 md:py-0 ">
         <div className="flex-2 cursor-pointer">
           <Logo />
         </div>

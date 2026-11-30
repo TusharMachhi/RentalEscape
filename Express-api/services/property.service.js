@@ -1,5 +1,10 @@
 import { propertyRepo } from "../repositories/property.repo.js";
-import { ApiFeatures } from "../utils/middleware/ApiFeatures.js";
+import { categoryRepo } from "../repositories/categoryRepo.js";
+import {
+  ApiFeatures,
+  buildMongoFilter,
+} from "../utils/middleware/ApiFeatures.js";
+import { ApiError } from "../utils/ErorrClassAPi.js";
 import { uploadToCloudinary } from "../utils/middleware/cloudinary.js";
 import propertyModel from "../models/property.model.js";
 import pLimit from "p-limit";
@@ -63,21 +68,58 @@ export const propertyService = {
     return property;
   },
   getAllProperties: async (data) => {
-    const totalProperties = await propertyRepo.totalDocuments();
+    const queryParams = { ...data };
+
+    if (queryParams.category) {
+      const category = await categoryRepo.findBySlug(queryParams.category);
+
+      if (!category) {
+        throw new ApiError(404, "Category not found");
+      }
+
+      queryParams.category = category._id.toString();
+    }
+
+    const filter = buildMongoFilter(queryParams);
+
+    const totalProperties = await propertyRepo.countDocuments(filter);
+
     const features = new ApiFeatures(
       propertyModel.find(),
-      data,
+      queryParams,
       totalProperties,
     )
       .filter()
       .sort()
       .fields()
-      .paginate();
+      .paginate()
+      .populate({
+        category: {},
+      });
 
     const properties = await features.query;
-    return { pagination: features.pagination, properties };
+
+    return {
+      pagination: features.pagination,
+      properties,
+    };
+  },
+  getPropertyById: async (data) => {
+    const property = await propertyRepo.findById(data);
+    if (!property) {
+      throw new ApiError(404, "this property does not exixst");
+    }
+
+    return property;
+  },
+  getRandomProperty: async () => {
+    const property = await propertyRepo.getRandomProperty();
+    console.log("property random", property);
+    if (!property) {
+      throw new ApiError(404, "property not found");
+    }
+    return property;
   },
   updateProperty: async () => {},
   deleteProperty: async () => {},
-  getProperty: async () => {},
 };

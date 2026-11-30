@@ -3,7 +3,7 @@ FROM node:24-alpine3.23 AS base
 
 WORKDIR /app
 
-ENV NEXT_TELEMETRY_DISABLED =1
+ENV NEXT_TELEMETRY_DISABLED=1
 
 FROM base AS dependencies
 
@@ -13,7 +13,7 @@ RUN npm ci
 
 FROM base AS development
 
-COPY --from=dependencies app/node_modules ./node_modules
+COPY --from=dependencies /app/node_modules ./node_modules
 
 COPY . . 
 

@@ -12,4 +12,6 @@ export const categoryRepo = {
       { $set: { isActive: false } },
       { returnDocument: "after" },
     ),
+
+  findBySlug: (slug) => CategoryModel.findOne({ slug }),
 };
