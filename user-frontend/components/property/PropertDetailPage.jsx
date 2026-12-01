@@ -1,10 +1,22 @@
-import { getPropertyById } from "@/services/property.service";
+import { getPropertyById, getCategory } from "@/services/property.service";
 import PropertyGallery from "./PropertyGallery";
+import Propertyguset from "./Propertyguset";
+import PropertyBook from "./PropertyBook";
 
 const PropertyDetail = async ({ params }) => {
   const { propertyId } = await params;
 
   const property = await getPropertyById(propertyId);
+  const category = property.category
+    ? await getCategory(property.category)
+    : null;
+
+  const maxGuest = property?.guests.maxGuests || "";
+  const bedrooms = property?.guests.bedrooms || "";
+  const bathrooms = property?.guests.bathrooms || "";
+  const beds = property?.guests.beds || "";
+
+  console.log(property);
 
   const images = [
     property.thumbnail?.secureUrl,
@@ -17,6 +29,15 @@ const PropertyDetail = async ({ params }) => {
         <h1 className="text-2xl font-semibold">{property.title}</h1>
       </section>
       <PropertyGallery images={images} />
+      <Propertyguset
+        maxGuest={maxGuest}
+        bedrooms={bedrooms}
+        bathrooms={bathrooms}
+        beds={beds}
+        category={category}
+        property={property}
+      />
+      <PropertyBook property={property} />
     </main>
   );
 };

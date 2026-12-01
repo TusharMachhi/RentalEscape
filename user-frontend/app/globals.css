@@ -110,3 +110,25 @@
   background-position: center;
   background-repeat: no-repeat;
 }
+
+@keyframes calendarMonthIn {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.calendar-month-transition {
+  animation: calendarMonthIn 220ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calendar-month-transition {
+    animation: none;
+  }
+}

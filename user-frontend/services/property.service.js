@@ -5,7 +5,7 @@ const getAllProperties = async () => {
     "/property/getall-properties?category=villa&populate=category",
   );
 
-  return res?.data?.data;
+  return res?.data?.data ?? null;
 };
 
 const getPropertyById = async (id) => {
@@ -20,4 +20,9 @@ const getRandomProperty = async () => {
   return res?.data?.data ?? null;
 };
 
-export { getAllProperties, getPropertyById, getRandomProperty };
+const getCategory = async (id) => {
+  const res = await api.get(`/category/get-category/${id}`);
+  return res?.data?.data ?? null;
+};
+
+export { getAllProperties, getPropertyById, getRandomProperty, getCategory };
