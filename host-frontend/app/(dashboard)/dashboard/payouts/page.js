@@ -1,0 +1,2 @@
+import { PageHeader, Panel, EmptyState } from "@/components/common/ui.js";
+export default function PayoutsPage(){return <><PageHeader eyebrow="PAYOUTS" title="Payouts" description="Payout tracking is not available in the connected backend."/><Panel><EmptyState title="No payout records available" text="The backend has no host payout endpoint or payout data model, so balances and transfer history cannot be shown."/><div className="empty-action"><a className="button button-outline" href="/dashboard/earnings">View payment activity</a></div></Panel></>;}

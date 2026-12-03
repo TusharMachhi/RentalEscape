@@ -68,6 +68,10 @@ const userSchema = new mongoose.Schema(
       maxlength: 50,
     },
 
+    firstName: { type: String, trim: true, maxlength: 60, default: "" },
+    lastName: { type: String, trim: true, maxlength: 60, default: "" },
+    phone: { type: String, trim: true, maxlength: 30, default: "" },
+
     email: {
       type: String,
       required: true,
@@ -113,18 +117,44 @@ const userSchema = new mongoose.Schema(
       enum: ["user", "host", "admin"],
       default: "user",
     },
+    roles: {
+      type: [{ type: String, enum: ["user", "host", "admin"] }],
+      default: undefined,
+    },
+    hostApplication: {
+      status: { type: String, enum: ["not_started", "submitting", "pending", "approved", "rejected"], default: "not_started" },
+      property: { type: mongoose.Schema.Types.ObjectId, ref: "Property", default: null },
+      rejectionReason: { type: String, trim: true, maxlength: 500, default: null },
+      submittedAt: { type: Date, default: null },
+      reviewedAt: { type: Date, default: null },
+      reviewHistory: [{ status: { type: String, enum: ["approved", "rejected"] }, reason: { type: String, maxlength: 500 }, reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" }, reviewedAt: { type: Date, default: Date.now } }],
+    },
 
     refreshToken: {
       type: String,
       default: null,
       select: false,
     },
+    refreshTokenHash: { type: String, default: null, select: false },
+    sessionVersion: { type: Number, default: 0 },
+    passwordResetTokenHash: { type: String, default: null, select: false },
+    passwordResetExpiresAt: { type: Date, default: null, select: false },
+    pendingEmail: { type: String, trim: true, lowercase: true, default: null },
+    emailChangeFrom: { type: String, trim: true, lowercase: true, default: null, select: false },
+    emailVerificationTokenHash: { type: String, default: null, select: false },
+    emailVerificationExpiresAt: { type: Date, default: null, select: false },
+    emailVerified: { type: Boolean, default: true },
     passwordChangedAt: Date,
   },
   {
     timestamps: true,
   },
 );
+
+userSchema.pre("validate", function () {
+  if (!this.roles?.length) this.roles = [this.role || "user"];
+  if (this.role === "admin" && !this.roles.includes("admin")) this.roles.push("admin");
+});
 
 userSchema.pre("save", async function () {
   if (!this.isModified("password")) {
@@ -142,8 +172,6 @@ userSchema.methods.isPasswordChanged = function (jwtTime) {
     this.passwordChangedAt.getTime() / 1000,
     10,
   );
-  console.log(passwordChangeAt);
-
   return passwordChangeAt > jwtTime;
 };
 
@@ -165,8 +193,16 @@ userSchema.methods.generateRefreshToken = function (payload) {
 
 userSchema.set("toJSON", {
   transform: (doc, ret) => {
-    delete ret.password;
-    delete ret.refreshToken;
+    for (const key of [
+      "password",
+      "refreshToken",
+      "refreshTokenHash",
+      "passwordResetTokenHash",
+      "passwordResetExpiresAt",
+      "emailVerificationTokenHash",
+      "emailVerificationExpiresAt",
+      "emailChangeFrom",
+    ]) delete ret[key];
 
     return ret;
   },

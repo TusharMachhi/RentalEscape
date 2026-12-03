@@ -107,7 +107,7 @@ const GuestSelector = ({ maxGuests = 10, value, onChange }) => {
             description="Age 13+"
             value={guests.adults}
             min={1}
-            max={Math.max(1, maxGuests - guests.children)}
+            max={Math.max(1, maxGuests - guests.children - guests.infants)}
             onChange={(count) => updateGuest("adults", count)}
           />
 
@@ -117,7 +117,7 @@ const GuestSelector = ({ maxGuests = 10, value, onChange }) => {
             title="Children"
             description="Ages 2–12"
             value={guests.children}
-            max={Math.max(0, maxGuests - guests.adults)}
+            max={Math.max(0, maxGuests - guests.adults - guests.infants)}
             onChange={(count) => updateGuest("children", count)}
           />
 
@@ -127,7 +127,7 @@ const GuestSelector = ({ maxGuests = 10, value, onChange }) => {
             title="Infants"
             description="Under 2"
             value={guests.infants}
-            max={5}
+            max={Math.max(0, Math.min(5, maxGuests - guests.adults - guests.children))}
             onChange={(count) => updateGuest("infants", count)}
           />
 

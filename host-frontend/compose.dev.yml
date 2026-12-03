@@ -1,0 +1,31 @@
+services:
+  host-frontend:
+    depends_on:
+      express:
+        condition: service_healthy
+    build:
+      target: development
+    env_file:
+      - .env.development
+    environment:
+      NODE_ENV: development
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000/api/v1}
+    command:
+      - sh
+      - -c
+      - >-
+        if ! node -e "require.resolve('@tailwindcss/postcss')" >/dev/null 2>&1; then
+          npm ci --include=dev --no-audit --no-fund || exit $?;
+        fi;
+        npm run dev
+    ports:
+      - "${HOST_FRONTEND_PORT:-5174}:3000"
+    volumes:
+      - .:/app
+      - host_node_modules_v2:/app/node_modules
+      - host_next:/app/.next
+    restart: unless-stopped
+
+volumes:
+  host_node_modules_v2:
+  host_next:

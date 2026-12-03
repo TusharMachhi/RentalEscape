@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "NODE_ENV=development nodemon server.js",
     "start": "NODE_ENV=production node server.js",
-    "test": "NODE_ENV=test nodemon server.js"
+    "test": "NODE_ENV=test node --test tests/*.test.js"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -27,10 +27,13 @@
     "cors": "^2.8.6",
     "dotenv-flow": "^4.1.0",
     "express": "^5.2.1",
+    "express-rate-limit": "^8.7.5",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.8.0",
     "multer": "^2.3.0",
+    "nodemailer": "^10.6.3",
     "p-limit": "^7.3.3",
+    "razorpay": "^2.9.8",
     "slugify": "^1.6.9",
     "winston": "^3.19.0",
     "zod": "^4.4.3"

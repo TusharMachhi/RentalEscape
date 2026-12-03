@@ -1,0 +1,11 @@
+services:
+  admin-frontend-test:
+    profiles: ["test"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: test
+    environment:
+      NODE_ENV: test
+      VITE_API_URL: http://127.0.0.1:4000/api/v1
+    command: ["npm", "run", "build"]

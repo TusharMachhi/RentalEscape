@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-const paymentSchema = new mongoose.Schema(
+const reviewSchema = new mongoose.Schema(
   {
     booking: {
       type: mongoose.Schema.Types.ObjectId,
@@ -8,89 +8,54 @@ const paymentSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
-
-    user: {
+    property: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Property",
+      required: true,
+      index: true,
+    },
+    guest: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true,
       index: true,
     },
-
-    amount: {
+    rating: {
       type: Number,
       required: true,
-      min: 0,
+      min: 1,
+      max: 5,
     },
-
-    currency: {
+    comment: {
       type: String,
-      default: "INR",
-      uppercase: true,
-    },
-
-    provider: {
-      type: String,
-      enum: ["razorpay", "stripe"],
       required: true,
-    },
-
-    providerOrderId: {
-      type: String,
       trim: true,
+      minlength: 5,
+      maxlength: 2000,
+    },
+    visibility: {
+      type: String,
+      enum: ["visible", "hidden"],
+      default: "visible",
       index: true,
     },
-
-    providerPaymentId: {
-      type: String,
-      trim: true,
-      index: true,
+    hostResponse: {
+      message: { type: String, trim: true, maxlength: 1000 },
+      respondedAt: { type: Date, default: null },
     },
-
-    providerSignature: {
-      type: String,
-      trim: true,
-      select: false,
-    },
-
-    status: {
-      type: String,
-      enum: [
-        "created",
-        "pending",
-        "paid",
-        "failed",
-        "refunded",
-        "partially_refunded",
-      ],
-      default: "created",
-      index: true,
-    },
-
-    paidAt: {
-      type: Date,
+    moderatedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
       default: null,
     },
-
-    refundedAt: {
-      type: Date,
-      default: null,
-    },
-
-    failureReason: {
-      type: String,
-      trim: true,
-    },
+    moderatedAt: { type: Date, default: null },
   },
-  {
-    timestamps: true,
-  },
+  { timestamps: true },
 );
 
-paymentSchema.index({
-  booking: 1,
-  createdAt: -1,
-});
+reviewSchema.index({ booking: 1, guest: 1 }, { unique: true });
+reviewSchema.index({ property: 1, visibility: 1, createdAt: -1 });
 
-const Payment = mongoose.model("Payment", paymentSchema);
+const Review = mongoose.model("Review", reviewSchema);
 
-export default Payment;
+export default Review;

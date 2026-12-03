@@ -1,0 +1,13 @@
+services:
+  host-frontend-test:
+    image: node:24-alpine3.23
+    working_dir: /app
+    env_file:
+      - .env.test
+    volumes:
+      - .:/app
+      - host_test_node_modules:/app/node_modules
+    command: sh -c "npm ci --no-audit --no-fund && npm run lint && npm test && npm run build"
+
+volumes:
+  host_test_node_modules:

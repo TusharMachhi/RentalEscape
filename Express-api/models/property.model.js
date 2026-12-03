@@ -200,6 +200,10 @@ const propertySchema = new mongoose.Schema(
       },
     ],
 
+    blockedDates: { type: [String], default: [], select: false },
+    bookingLock: { type: String, default: null, select: false },
+    bookingLockUntil: { type: Date, default: null, select: false },
+
     checkIn: {
       type: String,
       default: "14:00",
@@ -293,6 +297,8 @@ propertySchema.pre("validate", function () {
 propertySchema.index({
   location: "2dsphere",
 });
+propertySchema.index({ status: 1, "pricing.pricePerNight": 1 });
+propertySchema.index({ status: 1, "rating.average": -1, createdAt: -1 });
 
 const Property = mongoose.model("Property", propertySchema);
 

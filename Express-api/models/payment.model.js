@@ -40,13 +40,15 @@ const paymentSchema = new mongoose.Schema(
     providerOrderId: {
       type: String,
       trim: true,
-      index: true,
+      unique: true,
+      sparse: true,
     },
 
     providerPaymentId: {
       type: String,
       trim: true,
-      index: true,
+      unique: true,
+      sparse: true,
     },
 
     providerSignature: {
@@ -79,10 +81,14 @@ const paymentSchema = new mongoose.Schema(
       default: null,
     },
 
+    providerRefundId: { type: String, trim: true, default: null },
+    refundStatus: { type: String, trim: true, default: null },
+
     failureReason: {
       type: String,
       trim: true,
     },
+    webhookEventIds: { type: [String], default: [], select: false },
   },
   {
     timestamps: true,

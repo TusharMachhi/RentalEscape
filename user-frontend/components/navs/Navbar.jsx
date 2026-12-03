@@ -7,6 +7,7 @@ import Menu from "./Menu";
 
 import NavMenu from "./NavMenu";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
+import { Suspense } from "react";
 
 const NavBar = () => {
   return (
@@ -17,7 +18,7 @@ const NavBar = () => {
         </div>
 
         <div className=" order-last w-full md:order-0 md:flex-5">
-          <Search />
+          <Suspense fallback={<div className="my-4 h-11 w-full md:w-[65%] md:mx-auto" />}><Search /></Suspense>
         </div>
 
         <div className="flex-2 ">

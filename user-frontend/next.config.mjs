@@ -17,7 +17,9 @@ const nextConfig = {
 
   cacheComponents: true,
   partialPrefetching: true,
-  reactCompiler: true,
+  // React Compiler currently runs through Babel and crashes in the Turbopack
+  // Node worker in this environment (SIGBUS). It is an optional optimization.
+  reactCompiler: false,
 
   turbopack: {
     rules: {

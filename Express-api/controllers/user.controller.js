@@ -1,6 +1,9 @@
 import { userServices } from "../services/user.service.js";
 import { ResponseApi } from "../utils/ResponseApi.js";
 import { logger } from "../config/logger.js";
+import { ApiError } from "../utils/ErorrClassAPi.js";
+import { setAuthCookies, clearAuthCookies } from "../utils/authCookies.js";
+import { authService } from "../services/auth.service.js";
 
 export const register = async (req, res) => {
   logger.info("start user register controller");
@@ -10,7 +13,6 @@ export const register = async (req, res) => {
 
   logger.info("user created successfully", {
     userId: user._id,
-    email: user.email,
   });
 
   return res
@@ -26,28 +28,15 @@ export const loginUser = async (req, res) => {
     await userServices.loginUser(data);
   logger.info("user login successfully");
 
-  const options = {
-    secure: true,
-    httpOnly: true,
-  };
-  res
-    .status(200)
-    .cookie("accessToken", accessToken, options)
-    .cookie("refreshToken", refreshToken, options)
-    .json(new ResponseApi(200, "user login successfully", user));
+  setAuthCookies(res, { accessToken, refreshToken });
+  res.status(200).json(new ResponseApi(200, "user login successfully", user));
 };
 
 export const logoutUser = async (req, res) => {
-  console.log(req.user);
   await userServices.logoutUser(req.user.userId);
   logger.info("logout user successfully");
 
-  const options = {
-    secure: true,
-    httpOnly: true,
-  };
-  res.clearCookie("accessToken", options);
-  res.clearCookie("refreshToken", options);
+  clearAuthCookies(res);
   res.status(200).json(new ResponseApi(200, "user logout successfully "));
 };
 
@@ -56,20 +45,10 @@ export const refresAceeshToken = async (req, res) => {
 
   const refreshToken = req?.cookies.refreshToken;
 
-  console.log("controller ", refreshToken);
-
   const data = await userServices.renewedAccessToken(refreshToken);
 
-  const options = {
-    secure: true,
-    httpOnly: true,
-  };
-
-  res
-    .status(200)
-    .cookie("accessToken", data?.accessToken, options)
-    .cookie("refreshToken", data?.refreshToken, options)
-    .json(new ResponseApi(200, "generate new access token"));
+  setAuthCookies(res, data);
+  res.status(200).json(new ResponseApi(200, "access token refreshed"));
 };
 
 export const getAllUser = async (req, res) => {
@@ -84,6 +63,7 @@ export const getAllUser = async (req, res) => {
 
 export const uploadProfileImage = async (req, res) => {
   const user = req?.user;
+  if (!req.file) throw new ApiError(400, "A profile image is required");
   await userServices.uploadUserProfile(
     {
       localPath: req.file.path,
@@ -107,8 +87,24 @@ export const getUserById = async (req, res) => {
     .json(new ResponseApi(200, "fetch user data successfully", user));
 };
 
+export const getCurrentUser = async (req, res) => {
+  const user = await userServices.getUser(req.user.userId);
+  res.status(200).json(new ResponseApi(200, "current user fetched", user));
+};
+
+export const updateCurrentUser = async (req, res) => {
+  const user = await userServices.updateProfile(req.user.userId, req.validated.body);
+  res.status(200).json(new ResponseApi(200, "profile updated", user));
+};
+
+export const updateCurrentPassword = async (req, res) => {
+  await authService.changePassword(req.user.userId, req.validated.body);
+  clearAuthCookies(res);
+  res.status(200).json(new ResponseApi(200, "password changed; sign in again"));
+};
+
 export const deleteUser = async (req, res) => {
-  const user = await userServices.deletUser(req?.user?.userId);
-  logger.info(user);
+  await userServices.deletUser(req?.user?.userId);
+  logger.info("user account deactivated", { userId: req.user.userId });
   res.status(200).json(new ResponseApi(200, "user deleted successfully"));
 };

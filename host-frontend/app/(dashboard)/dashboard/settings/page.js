@@ -1,0 +1,7 @@
+"use client";
+import { useDispatch, useSelector } from "react-redux";
+import { Moon, Sun } from "lucide-react";
+import { setTheme } from "@/store/index.js";
+import Link from "next/link";
+import { PageHeader, Panel } from "@/components/common/ui.js";
+export default function SettingsPage(){const dispatch=useDispatch();const theme=useSelector(s=>s.theme.mode);function set(mode){dispatch(setTheme(mode));localStorage.setItem("host-theme",mode);document.documentElement.classList.toggle("dark",mode==="dark");}return <><PageHeader eyebrow="PREFERENCES" title="Settings" description="Choose how your host workspace looks."/><Panel className="settings-panel"><div><div className="eyebrow">APPEARANCE</div><h2>Color theme</h2><p>Theme preference is saved on this device.</p></div><div className="theme-options"><button className={`theme-choice ${theme==="light"?"selected":""}`} onClick={()=>set("light")}><Sun size={18}/> Light</button><button className={`theme-choice ${theme==="dark"?"selected":""}`} onClick={()=>set("dark")}><Moon size={18}/> Dark</button></div></Panel><Panel className="settings-panel"><div><div className="eyebrow">ACCOUNT SECURITY</div><h2>Password</h2><p>Change your sign-in password using your current password.</p></div><Link className="button button-outline" href="/update-password">Change password</Link></Panel><Panel><h2>Notifications</h2><p className="muted">Booking notifications are not configured for this account yet.</p></Panel></>;}

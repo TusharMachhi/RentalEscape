@@ -85,6 +85,8 @@ const bookingSchema = new mongoose.Schema(
         default: 0,
       },
 
+      taxes: { type: Number, default: 0, min: 0 },
+
       discount: {
         type: Number,
         default: 0,
@@ -103,7 +105,14 @@ const bookingSchema = new mongoose.Schema(
 
     status: {
       type: String,
-      enum: ["pending", "confirmed", "cancelled", "completed", "rejected"],
+      enum: [
+        "pending",
+        "confirmed",
+        "cancelled",
+        "completed",
+        "rejected",
+        "expired",
+      ],
       default: "pending",
       index: true,
     },
@@ -111,6 +120,20 @@ const bookingSchema = new mongoose.Schema(
     cancellationReason: {
       type: String,
       trim: true,
+    },
+
+    holdExpiresAt: {
+      type: Date,
+      default: null,
+      index: true,
+    },
+
+    razorpayOrderId: { type: String, trim: true, default: null, index: true },
+    razorpayPaymentId: { type: String, trim: true, default: null },
+
+    confirmedAt: {
+      type: Date,
+      default: null,
     },
 
     cancelledAt: {
@@ -125,8 +148,16 @@ const bookingSchema = new mongoose.Schema(
 
 bookingSchema.index({
   property: 1,
+  status: 1,
+  holdExpiresAt: 1,
   checkIn: 1,
   checkOut: 1,
+});
+
+bookingSchema.pre("validate", function () {
+  if (this.checkIn && this.checkOut && this.checkOut <= this.checkIn) {
+    this.invalidate("checkOut", "Check-out must be after check-in");
+  }
 });
 
 bookingSchema.index({

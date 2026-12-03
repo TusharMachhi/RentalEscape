@@ -1,8 +1,11 @@
 import Navbar from "../components/navs/Navbar";
+import SessionWatcher from "../components/auth/SessionWatcher";
+import Providers from "./providers";
 
 import { Nunito_Sans, Figtree } from "next/font/google";
 
 import "./globals.css";
+import "maplibre-gl/dist/maplibre-gl.css";
 
 export const metadata = {
   title: "Escape rental / Home",
@@ -23,10 +26,16 @@ const nunito = Nunito_Sans({
 const RootLayout = ({ children }) => {
   return (
     <>
-      <html lang="en" className={`${nunito.variable} ${figtree.variable}`}>
+      <html
+        lang="en"
+        className={`${nunito.variable} ${figtree.variable} ${figtree.className}`}
+      >
         <body className="">
+          <Providers>
+          <SessionWatcher />
           <Navbar />
           <main>{children}</main>
+          </Providers>
         </body>
       </html>
     </>

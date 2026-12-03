@@ -1,0 +1,22 @@
+services:
+  admin-frontend:
+    depends_on:
+      express:
+        condition: service_healthy
+    build:
+      target: development
+    env_file:
+      - .env.development
+    environment:
+      VITE_API_URL: ${VITE_API_URL:-http://localhost:4000/api/v1}
+      CHOKIDAR_USEPOLLING: "true"
+    ports:
+      - "5173:5173"
+    volumes:
+      - .:/app
+      - admin_node_modules_v2:/app/node_modules
+    command: ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
+    restart: unless-stopped
+
+volumes:
+  admin_node_modules_v2:

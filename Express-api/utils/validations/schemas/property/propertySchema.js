@@ -179,7 +179,11 @@ const createPropertySchema = z.object({
 
 const updatePropertySchema = z.object({
   body: z
-    .object(basePropertyFields)
+    .object({
+      ...basePropertyFields,
+      removeImages: z.array(z.string().trim().min(1)).max(10).optional(),
+      replaceImageIds: z.array(z.string().trim().min(1)).max(10).optional(),
+    })
     .partial()
     .strict()
     .refine((data) => Object.keys(data).length > 0, {
@@ -193,4 +197,158 @@ const updatePropertySchema = z.object({
   query: z.object({}),
 });
 
-export { createPropertySchema, updatePropertySchema };
+const hostPropertyListSchema = z.object({
+  body: z.object({}).optional(),
+  params: z.object({}),
+  query: z.object({
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+    status: z.enum(["draft", "pending", "approved", "rejected", "suspended", "inactive"]).optional(),
+    search: z.string().trim().max(100).optional(),
+    sort: z.enum(["newest", "oldest", "title", "price-low", "price-high"]).default("newest"),
+  }),
+});
+
+const hostApplicationsSchema = z.object({
+  body: z.object({}).optional(),
+  params: z.object({}),
+  query: z.object({ page: z.coerce.number().int().min(1).default(1), limit: z.coerce.number().int().min(1).max(100).default(20) }),
+});
+
+const hostPropertyIdSchema = z.object({
+  body: z.object({}).optional(),
+  params: z.object({ id: objectIdSchema }),
+  query: z.object({}),
+});
+
+const hostSubmitReviewSchema = z.object({
+  body: z.object({}).strict(),
+  params: z.object({ id: objectIdSchema }),
+  query: z.object({}),
+});
+
+const hostListingStatusSchema = z.object({
+  body: z.object({ status: z.enum(["approved", "inactive"]) }).strict(),
+  params: z.object({ id: objectIdSchema }),
+  query: z.object({}),
+});
+
+const dateOnlySchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "date must use YYYY-MM-DD format")
+  .refine((value) => {
+    const date = new Date(`${value}T00:00:00.000Z`);
+    return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  }, "date must be a real calendar date");
+
+const availabilityUpdateSchema = z.object({
+  body: z.object({
+    blockDates: z.array(dateOnlySchema).max(100).default([]),
+    unblockDates: z.array(dateOnlySchema).max(100).default([]),
+    reason: z.string().trim().max(200).optional(),
+  }).strict().refine((body) => body.blockDates.length || body.unblockDates.length, {
+    message: "Choose dates to block or unblock",
+  }),
+  params: z.object({ id: objectIdSchema }),
+  query: z.object({}),
+});
+
+const propertyAvailabilitySchema = z.object({
+  body: z.object({}).optional(),
+  params: z.object({ id: objectIdSchema }),
+  query: z
+    .object({
+      from: dateOnlySchema,
+      to: dateOnlySchema,
+    })
+    .refine(({ from, to }) => from < to, {
+      message: "to must be after from",
+      path: ["to"],
+    }),
+});
+
+const propertyListSchema = z.object({
+  body: z.object({}).optional(),
+  params: z.object({}),
+  query: z.object({
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+  }),
+});
+
+const adminPropertyListSchema = z.object({
+  body: z.object({}).optional(),
+  params: z.object({}),
+  query: z.object({
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+    status: z
+      .enum(["draft", "pending", "approved", "rejected", "unapproved"])
+      .optional(),
+  }),
+});
+
+const propertyModerationSchema = z.object({
+  body: z
+    .object({
+      status: z.enum(["approved", "rejected"]),
+      rejectionReason: z.string().trim().max(500).optional(),
+    })
+    .strict()
+    .refine(
+      ({ status, rejectionReason }) =>
+        status !== "rejected" || Boolean(rejectionReason?.length),
+      { message: "A rejection reason is required", path: ["rejectionReason"] },
+    ),
+  params: z.object({ id: objectIdSchema }),
+  query: z.object({}),
+});
+
+const publicPropertySearchSchema = z.object({
+  body: z.object({}).optional(),
+  params: z.object({}),
+  query: z.object({
+    q: z.string().trim().max(120).optional(),
+    category: z.string().trim().max(80).optional(),
+    roomType: z.enum(["entire_place", "private_room", "shared_room"]).optional(),
+    minPrice: z.coerce.number().min(0).optional(),
+    maxPrice: z.coerce.number().min(0).optional(),
+    minGuests: z.coerce.number().int().min(1).max(50).optional(),
+    maxGuests: z.coerce.number().int().min(1).max(50).optional(),
+    minBedrooms: z.coerce.number().int().min(0).max(50).optional(),
+    maxBedrooms: z.coerce.number().int().min(0).max(50).optional(),
+    minBeds: z.coerce.number().int().min(1).max(100).optional(),
+    maxBeds: z.coerce.number().int().min(1).max(100).optional(),
+    minBathrooms: z.coerce.number().min(1).max(50).optional(),
+    maxBathrooms: z.coerce.number().min(1).max(50).optional(),
+    minRating: z.coerce.number().min(0).max(5).optional(),
+    maxRating: z.coerce.number().min(0).max(5).optional(),
+    allowsPets: z.enum(["true", "false"]).optional(),
+    instantBooking: z.enum(["true", "false"]).optional(),
+    amenities: z.string().trim().max(500).optional(),
+    bbox: z.string().regex(/^-?\d+(\.\d+)?,-?\d+(\.\d+)?,-?\d+(\.\d+)?,-?\d+(\.\d+)?$/).refine((value) => {
+      const [west, south, east, north] = value.split(",").map(Number);
+      return west >= -180 && east <= 180 && south >= -90 && north <= 90 && west < east && south < north;
+    }, "bbox must contain valid west,south,east,north coordinates").optional(),
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(24),
+    sort: z.enum(["recommended", "newest", "price-low", "price-high", "rating"]).default("recommended"),
+    populate: z.string().optional(),
+  }).refine((query) => [["minPrice", "maxPrice"], ["minGuests", "maxGuests"], ["minBedrooms", "maxBedrooms"], ["minBeds", "maxBeds"], ["minBathrooms", "maxBathrooms"], ["minRating", "maxRating"]].every(([min, max]) => query[min] === undefined || query[max] === undefined || query[min] <= query[max]), { message: "Minimum values cannot exceed maximum values", path: ["minPrice"] }),
+});
+
+export {
+  createPropertySchema,
+  updatePropertySchema,
+  propertyAvailabilitySchema,
+  hostPropertyListSchema,
+  hostApplicationsSchema,
+  hostPropertyIdSchema,
+  hostSubmitReviewSchema,
+  hostListingStatusSchema,
+  availabilityUpdateSchema,
+  propertyListSchema,
+  adminPropertyListSchema,
+  propertyModerationSchema,
+  publicPropertySearchSchema,
+};

@@ -1,0 +1,15 @@
+services:
+  admin-frontend:
+    build:
+      target: production
+      args:
+        VITE_API_URL: ${VITE_API_URL:?Set VITE_API_URL to the browser-accessible API base URL}
+    ports:
+      - "8081:80"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s

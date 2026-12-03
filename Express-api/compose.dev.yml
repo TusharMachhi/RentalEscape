@@ -12,13 +12,20 @@ services:
       - "4000:4000"
     volumes:
       - .:/app
-      - node_modules:/app/node_modules
+      - express_node_modules_v2:/app/node_modules
 
-    command: [ "npm", "run", "dev" ]
+    command:
+      - sh
+      - -c
+      - >-
+        if ! node -e "require.resolve('express-rate-limit'); require.resolve('nodemailer'); require.resolve('razorpay')" >/dev/null 2>&1; then
+          npm ci --include=dev --no-audit --no-fund || exit $?;
+        fi;
+        npm run dev
 
   mongo:
     ports:
       - "27017:27017"
 
 volumes:
-  node_modules:
+  express_node_modules_v2:

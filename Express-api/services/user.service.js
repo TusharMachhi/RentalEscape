@@ -2,14 +2,14 @@ import jwt from "jsonwebtoken";
 import { userRepo } from "../repositories/user.repo.js";
 import { ApiError } from "../utils/ErorrClassAPi.js";
 import { genAccessAndRefreshToken } from "../utils/genRefAndAcessToken.js";
-import { logger } from "../config/logger.js";
-import { uploadToCloudinary } from "../utils/middleware/cloudinary.js";
+import { uploadToCloudinary, deleteFromCloudinary } from "../utils/middleware/cloudinary.js";
 import { ApiFeatures } from "../utils/middleware/ApiFeatures.js";
+import { hashAuthToken, safeTokenHashEqual } from "../utils/authTokens.js";
+import { authService } from "./auth.service.js";
 
 export const userServices = {
   register: async (data) => {
     const existingUser = await userRepo.findByEmail(data.email);
-    console.log(existingUser);
 
     if (existingUser) {
       throw new ApiError(409, "user already exist");
@@ -21,18 +21,9 @@ export const userServices = {
   },
 
   loginUser: async (data) => {
-    console.log(data);
     const user = await userRepo.findByEmail(data.email, "+password");
 
-    if (!user) {
-      throw new ApiError(404, "user not found");
-    }
-    const checkPassword = await user.isCorrectPassword(data.password);
-
-    if (!checkPassword) {
-      throw new ApiError(401, "invalid email or password");
-    }
-    console.log(user._id);
+    if (!user || !user.active || !(await user.isCorrectPassword(data.password))) throw new ApiError(401, "Invalid email or password");
     const { accessToken, refreshToken } = await genAccessAndRefreshToken(
       user._id,
       user.role,
@@ -56,22 +47,29 @@ export const userServices = {
       throw new ApiError(401, "refresh token expired");
     }
 
-    const decoded = jwt.verify(refreshToken, process.env.REFRESHTOKEN_SECRET);
+    let decoded;
+    try { decoded = jwt.verify(refreshToken, process.env.REFRESHTOKEN_SECRET); }
+    catch { throw new ApiError(401, "Invalid or expired refresh token"); }
 
-    const user = await userRepo.findById(decoded?.userId, "+refreshToken");
+    const user = await userRepo.findById(decoded?.userId, "+refreshToken +refreshTokenHash");
 
-    if (!user) {
-      throw new ApiError(404, "invalide refresh token");
-    }
-
-    logger.debug(user);
-    if (refreshToken !== user?.refreshToken) {
-      throw new ApiError(401, "invalid refresh token or used");
-    }
-
-    const tokens = await genAccessAndRefreshToken(user?._id, user?.role);
-
-    return tokens;
+    if (!user || !user.active || decoded.role !== user.role || (decoded.sessionVersion || 0) !== (user.sessionVersion || 0)) throw new ApiError(401, "Invalid or expired refresh token");
+    const legacyMatches = user.refreshToken && user.refreshToken === refreshToken;
+    const hashMatches = safeTokenHashEqual(refreshToken, user.refreshTokenHash);
+    if (!legacyMatches && !hashMatches) throw new ApiError(401, "Invalid or expired refresh token");
+    const sessionVersion = (user.sessionVersion || 0) + 1;
+    const claims = { userId: user._id.toString(), role: user.role, roles: user.roles?.length ? user.roles : [user.role || "user"], sessionVersion };
+    const accessToken = user.generateAccessToken(claims);
+    const nextRefreshToken = user.generateRefreshToken(claims);
+    const rotated = await userRepo.rotateRefreshToken(
+      user._id,
+      hashMatches ? hashAuthToken(refreshToken) : null,
+      legacyMatches ? refreshToken : null,
+      hashAuthToken(nextRefreshToken),
+      sessionVersion,
+    );
+    if (!rotated) throw new ApiError(401, "Refresh token has already been used");
+    return { accessToken, refreshToken: nextRefreshToken };
   },
   getAllUser: async (data) => {
     const totalDocs = await userRepo.totalDocuments();
@@ -148,10 +146,20 @@ export const userServices = {
     }
     return user;
   },
+  updateProfile: async (userId, data) => {
+    const user = await userRepo.updateById(userId, data);
+    if (!user) throw new ApiError(404, "user not found");
+    return user;
+  },
+  updatePassword: async (userId, { currentPassword, newPassword }) => {
+    return authService.changePassword(userId, { currentPassword, newPassword });
+  },
   uploadUserProfile: async (file, userId) => {
     if (!file) {
       throw new ApiError(404, "image file path not found");
     }
+    const current = await userRepo.findById(userId);
+    if (!current) throw new ApiError(404, "user not found");
     const { public_id, secure_url, asset_id } = await uploadToCloudinary(file);
 
     const data = {
@@ -162,7 +170,21 @@ export const userServices = {
       },
     };
 
-    await userRepo.updateById(userId, data);
+    try {
+      await userRepo.updateById(userId, data);
+      if (current.profile?.publicId) await deleteFromCloudinary(current.profile.publicId).catch(() => {});
+    } catch (error) {
+      await deleteFromCloudinary(public_id).catch(() => {});
+      throw error;
+    }
+  },
+
+  removeProfileAvatar: async (userId) => {
+    const current = await userRepo.findById(userId);
+    if (!current) throw new ApiError(404, "user not found");
+    const updated = await userRepo.clearProfileAvatar(userId);
+    if (current.profile?.publicId) await deleteFromCloudinary(current.profile.publicId).catch(() => {});
+    return updated;
   },
 
   deletUser: async (userId) => {

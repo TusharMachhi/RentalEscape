@@ -8,3 +8,13 @@ include:
       - ./user-frontend/compose.yml
       - ./user-frontend/compose.dev.yml
     project_directory: ./user-frontend
+
+  - path:
+      - ./admin-frontend/compose.yml
+      - ./admin-frontend/compose.dev.yml
+    project_directory: ./admin-frontend
+
+  - path:
+      - ./host-frontend/compose.yml
+      - ./host-frontend/compose.dev.yml
+    project_directory: ./host-frontend

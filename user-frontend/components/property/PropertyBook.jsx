@@ -1,20 +1,59 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { addDays, addMonths, endOfMonth, format, startOfToday } from "date-fns";
+import { useRouter } from "next/navigation";
 import { Flag } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import DateRangePicker from "./DateRangePicker";
+import BookingDates from "@/components/bookings/BookingDates";
 import GuestSelector from "./GuestSelector";
 import { getAmenityDetails } from "@/constants/amenityIcons";
+import clientApi from "@/lib/axiosCLietApi";
+import { useCreateBooking } from "@/hooks/useBookings";
 
 const PropertyBook = ({ property, onCheckAvailability }) => {
+  const router = useRouter();
+  const createBooking = useCreateBooking();
+  const propertyId = property?._id;
   const [unavailableDates, setUnavailableDates] = useState([]);
-  const [availabilityLoading, setAvailabilityLoading] = useState(false);
+  const [availabilityLoading, setAvailabilityLoading] = useState(true);
+  const [availabilityError, setAvailabilityError] = useState(false);
+  const [bookingError, setBookingError] = useState("");
   const [showAll, setShowAll] = useState(false);
   const [dateRange, setDateRange] = useState({
     from: undefined,
     to: undefined,
   });
+
+  const loadAvailability = useCallback(async (signal) => {
+    if (!propertyId) return;
+
+    const today = startOfToday();
+    const from = format(today, "yyyy-MM-dd");
+    const to = format(addDays(endOfMonth(addMonths(today, 12)), 1), "yyyy-MM-dd");
+
+    try {
+      setBookingError("");
+      const response = await clientApi.get(
+        `/property/get-property/${propertyId}/availability`,
+        { params: { from, to }, signal },
+      );
+      setUnavailableDates(response.data?.data?.unavailableDates ?? []);
+      setAvailabilityError(false);
+    } catch (error) {
+      if (error.code !== "ERR_CANCELED") {
+        setAvailabilityError(true);
+      }
+    } finally {
+      if (!signal?.aborted) setAvailabilityLoading(false);
+    }
+  }, [propertyId]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.resolve().then(() => loadAvailability(controller.signal));
+    return () => controller.abort();
+  }, [loadAvailability]);
 
   const [guests, setGuests] = useState({
     adults: 1,
@@ -34,6 +73,8 @@ const PropertyBook = ({ property, onCheckAvailability }) => {
   const pricePerNight = property?.pricing?.pricePerNight || 0;
   const cleaningFee = property?.pricing?.cleaningFee || 0;
   const currency = property?.pricing?.currency || "INR";
+  const minNights = Math.max(1, property?.bookingRules?.minimumNights ?? 1);
+  const maxNights = property?.bookingRules?.maximumNights ?? 30;
 
   const totalPrice = pricePerNight * nights + cleaningFee;
 
@@ -43,15 +84,22 @@ const PropertyBook = ({ property, onCheckAvailability }) => {
     maximumFractionDigits: 0,
   });
 
-  const handleCheckAvailability = () => {
-    onCheckAvailability?.({
-      propertyId: property?._id,
-      checkIn: dateRange.from,
-      checkOut: dateRange.to,
-      guests,
-      nights,
-      totalPrice,
-    });
+  const handleCheckAvailability = async () => {
+    try {
+      const booking = await createBooking.mutateAsync({
+        propertyId,
+        checkIn: format(dateRange.from, "yyyy-MM-dd"),
+        checkOut: format(dateRange.to, "yyyy-MM-dd"),
+        guests,
+      });
+      router.push(`/booking/review/${booking._id}`);
+    } catch (error) {
+      if (error.response?.status === 401) {
+        router.push(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+        return;
+      }
+      setBookingError(error.response?.data?.message || "Could not reserve these dates. Please choose another stay.");
+    }
   };
 
   return (
@@ -99,13 +147,19 @@ const PropertyBook = ({ property, onCheckAvailability }) => {
         </div>
 
         <div className="space-y-4">
-          <DateRangePicker
+          <BookingDates
             value={dateRange}
             onChange={setDateRange}
             unavailableDates={unavailableDates}
-            minNights={property?.bookingRules?.minimumNights ?? 1}
-            maxNights={property?.bookingRules?.maximumNights ?? 30}
+            minNights={minNights}
+            maxNights={maxNights}
             loading={availabilityLoading}
+            availabilityError={availabilityError}
+            onRetryAvailability={() => {
+              setAvailabilityLoading(true);
+              setAvailabilityError(false);
+              loadAvailability();
+            }}
           />
 
           <GuestSelector
@@ -117,11 +171,13 @@ const PropertyBook = ({ property, onCheckAvailability }) => {
 
         <Button
           className="mt-5 w-full"
-          disabled={!dateRange.from || !dateRange.to || nights <= 0}
           onClick={handleCheckAvailability}
+          disabled={availabilityLoading || availabilityError || createBooking.isPending || !dateRange.from || !dateRange.to || nights < minNights || nights > maxNights}
         >
-          Check availability
+          {createBooking.isPending ? "Reserving dates…" : "Continue to checkout"}
         </Button>
+
+        {bookingError && <p role="alert" className="mt-3 text-sm text-red-700">{bookingError}</p>}
 
         {nights > 0 && (
           <div className="mt-5 space-y-3 text-sm">

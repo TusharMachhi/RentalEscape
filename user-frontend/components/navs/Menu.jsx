@@ -1,77 +1,48 @@
 "use client";
-import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import {
-  Menu as MenuIcon,
-  Settings,
-  User,
-  CircleQuestionMark,
-  ShieldLock,
-  LogOut,
-} from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "../ui/dropdown-menu";
+import { useRouter } from "next/navigation";
+import { Menu as MenuIcon, Settings, User, CircleQuestionMark, ShieldLock, LogOut, KeyRound } from "lucide-react";
+import authService from "@/services/auth.service.js";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "../ui/dropdown-menu";
+import { currentUserQueryKey, useCurrentUser } from "@/hooks/useCurrentUser.js";
 
 const Menu = () => {
-  const [isLogin, setIsLogin] = useState(false);
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { data: user } = useCurrentUser();
+
+  const logout = async () => {
+    await authService.logout().catch(() => {});
+    queryClient.removeQueries({ queryKey: currentUserQueryKey });
+    router.push("/login");
+  };
+
   return (
-    <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <div className=" flex items-center rounded-full justify-center  w-9 h-9 bg-[#dad3d3a5] p-2 hover:bg-[#beb7b7a5] cursor-pointer outline-1">
-            <MenuIcon size="16" color="#474444" className="outline-0" />
-          </div>
-        </DropdownMenuTrigger>
-
-        <DropdownMenuContent sideOffset={10}>
-          <DropdownMenuGroup>
-            {isLogin && (
-              <DropdownMenuItem asChild>
-                <Link href="/profile">
-                  <User /> <span>Profile</span>
-                </Link>
-              </DropdownMenuItem>
-            )}
-
-            <DropdownMenuItem asChild>
-              <Link href="/help">
-                <CircleQuestionMark /> <span>Help center</span>
-              </Link>
-            </DropdownMenuItem>
-            {isLogin && (
-              <DropdownMenuItem asChild>
-                <Link href="/settings">
-                  <Settings /> <span>settings</span>
-                </Link>
-              </DropdownMenuItem>
-            )}
-          </DropdownMenuGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuGroup>
-            {isLogin ? (
-              <DropdownMenuItem variant="destructive">
-                <LogOut />
-                <span>Logout</span>
-              </DropdownMenuItem>
-            ) : (
-              <DropdownMenuItem asChild variant="destructive">
-                <Link href="/login">
-                  <ShieldLock /> <span>Login</span>
-                </Link>
-              </DropdownMenuItem>
-            )}
-          </DropdownMenuGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button aria-label="Open account menu" className="flex h-9 w-9 items-center justify-center rounded-full bg-[#dad3d3a5] p-2 outline-1 hover:bg-[#beb7b7a5]">
+          <MenuIcon size={16} color="#474444" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent sideOffset={10}>
+        <DropdownMenuGroup>
+          {user && <>
+            <DropdownMenuItem asChild><Link href="/profile"><User /><span>Profile</span></Link></DropdownMenuItem>
+            <DropdownMenuItem asChild><Link href="/change-password"><KeyRound /><span>Change password</span></Link></DropdownMenuItem>
+            <DropdownMenuItem asChild><Link href="/settings"><Settings /><span>Settings</span></Link></DropdownMenuItem>
+          </>}
+          <DropdownMenuItem asChild><Link href="/help"><CircleQuestionMark /><span>Help center</span></Link></DropdownMenuItem>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          {user
+            ? <DropdownMenuItem onSelect={logout}><LogOut /><span>Sign out</span></DropdownMenuItem>
+            : <DropdownMenuItem asChild variant="destructive"><Link href="/login"><ShieldLock /><span>Sign in</span></Link></DropdownMenuItem>}
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 };
 
 export default Menu;
-

@@ -1,5 +1,8 @@
 services:
   user-frontend:
+    depends_on:
+      express:
+        condition: service_healthy
     build:
       target: development
 
@@ -11,11 +14,11 @@ services:
 
     volumes:
       - .:/app
-      - user_node_modules:/app/node_modules
+      - user_node_modules_v4:/app/node_modules
       - user_next:/app/.next
 
     restart: unless-stopped
 
 volumes:
-  user_node_modules:
+  user_node_modules_v4:
   user_next:

@@ -1,0 +1,7 @@
+"use client";
+import { useState } from "react";
+import Link from "next/link";
+import { AuthShell } from "@/components/layout/host-shell.js";
+import { Button } from "@/components/common/ui.js";
+import apiClient from "@/lib/api-client.js";
+export default function ForgotPasswordPage(){const[email,setEmail]=useState("");const[message,setMessage]=useState("");const[error,setError]=useState("");const[busy,setBusy]=useState(false);return <AuthShell><section className="auth-card"><div className="eyebrow">ACCOUNT RECOVERY</div><h1>Forgot password?</h1><p className="muted">Enter your account email and we’ll send a secure reset link if it matches an account.</p><form className="form-stack" onSubmit={async e=>{e.preventDefault();setBusy(true);setError("");setMessage("");try{const r=await apiClient.post("/auth/forgot-password",{email});setMessage(r.data?.message||"If an account matches, a reset link will be sent shortly.")}catch(err){setError(err.response?.data?.message||"Could not request a reset link. Try again.")}finally{setBusy(false)}}}><label>Email address<input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)}/></label>{message&&<p className="notice" role="status">{message}</p>}{error&&<p className="form-error" role="alert">{error}</p>}<Button disabled={busy}>{busy?"Sending…":"Send reset link"}</Button></form><div className="auth-links"><Link href="/login">Back to sign in</Link></div></section></AuthShell>}

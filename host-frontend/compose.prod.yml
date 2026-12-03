@@ -1,0 +1,15 @@
+services:
+  host-frontend:
+    build:
+      target: production
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:?Set NEXT_PUBLIC_API_URL for the browser}
+    env_file:
+      - path: .env.production
+        required: false
+    environment:
+      NODE_ENV: production
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:?Set NEXT_PUBLIC_API_URL for the browser}
+    ports:
+      - "${HOST_FRONTEND_PORT:-5174}:3000"
+    restart: unless-stopped

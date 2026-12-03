@@ -9,6 +9,7 @@ import {
   isBefore,
   isSameDay,
   parseISO,
+  startOfDay,
   startOfMonth,
   startOfToday,
 } from "date-fns";
@@ -23,25 +24,31 @@ import {
 } from "@/components/ui/popover";
 
 const DateRangePicker = ({
-  value,
+  value = { from: undefined, to: undefined },
   onChange,
   unavailableDates = [],
-  minNights = 1,
+  minNights = 2,
   maxNights = 30,
   loading = false,
+  availabilityError,
+  onRetryAvailability,
 }) => {
   const today = startOfToday();
 
   const [open, setOpen] = useState(false);
   const [month, setMonth] = useState(startOfMonth(today));
+  const [activeField, setActiveField] = useState("check-in");
 
   const unavailableSet = useMemo(
     () => new Set(unavailableDates),
     [unavailableDates],
   );
 
+  const selectedNights =
+    value.from && value.to ? differenceInCalendarDays(value.to, value.from) : 0;
+
   const isDisabled = (date) => {
-    const day = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    const day = startOfDay(date);
 
     if (isBefore(day, today)) {
       return true;
@@ -49,21 +56,21 @@ const DateRangePicker = ({
 
     const dateKey = format(day, "yyyy-MM-dd");
 
-    if (!value?.from) {
+    const isSelectingCheckout = Boolean(value.from && !value.to);
+
+    if (!isSelectingCheckout) {
       return unavailableSet.has(dateKey);
     }
 
-    const checkIn = value.from;
-
-    if (isBefore(day, checkIn)) {
+    if (isBefore(day, value.from)) {
       return true;
     }
 
-    if (isSameDay(day, checkIn)) {
-      return false;
+    if (isSameDay(day, value.from)) {
+      return true;
     }
 
-    const nights = differenceInCalendarDays(day, checkIn);
+    const nights = differenceInCalendarDays(day, value.from);
 
     if (nights < minNights || nights > maxNights) {
       return true;
@@ -72,15 +79,25 @@ const DateRangePicker = ({
     return unavailableDates.some((unavailableDate) => {
       const blockedNight = parseISO(unavailableDate);
 
-      return !isBefore(blockedNight, checkIn) && isBefore(blockedNight, day);
+      return !isBefore(blockedNight, value.from) && isBefore(blockedNight, day);
     });
   };
 
   const handleSelect = (range) => {
-    onChange?.({
+    const nextRange = {
       from: range?.from,
       to: range?.to,
-    });
+    };
+
+    onChange?.(nextRange);
+
+    if (nextRange.from && !nextRange.to) {
+      setActiveField("check-out");
+    } else if (nextRange.from && nextRange.to) {
+      setActiveField("complete");
+    } else {
+      setActiveField("check-in");
+    }
   };
 
   const handleClear = () => {
@@ -88,19 +105,40 @@ const DateRangePicker = ({
       from: undefined,
       to: undefined,
     });
+
+    setActiveField("check-in");
+  };
+
+  const handleChooseField = (field) => {
+    if (field === "check-in") {
+      onChange?.({ from: undefined, to: undefined });
+      setActiveField("check-in");
+      return;
+    }
+
+    if (!value.from) {
+      setActiveField("check-in");
+      return;
+    }
+
+    onChange?.({ from: value.from, to: undefined });
+    setActiveField("check-out");
+  };
+
+  const handleOpenChange = (nextOpen) => {
+    setOpen(nextOpen);
+
+    if (nextOpen) {
+      setActiveField(value.from && !value.to ? "check-out" : "check-in");
+    }
   };
 
   const dateLabel = (date) => (date ? format(date, "dd MMM yyyy") : "Add date");
 
-  const selectedNights =
-    value?.from && value?.to
-      ? differenceInCalendarDays(value.to, value.from)
-      : 0;
-
   const lastMonth = endOfMonth(addMonths(today, 12));
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
         <Button
           type="button"
@@ -108,23 +146,39 @@ const DateRangePicker = ({
           className="h-auto w-full justify-between rounded-xl px-4 py-3 text-left"
         >
           <div className="grid flex-1 grid-cols-2 gap-3">
-            <div className="min-w-0">
+            <div
+              className={`min-w-0 rounded-lg p-2 transition-colors ${
+                value.from
+                  ? "bg-primary/10 ring-1 ring-primary"
+                  : activeField === "check-in"
+                    ? "bg-accent ring-1 ring-primary"
+                    : ""
+              }`}
+            >
               <p className="text-xs font-semibold uppercase text-muted-foreground">
                 Check-in
               </p>
 
               <p className="truncate text-sm font-medium">
-                {dateLabel(value?.from)}
+                {dateLabel(value.from)}
               </p>
             </div>
 
-            <div className="min-w-0 border-l pl-3">
+            <div
+              className={`min-w-0 rounded-lg border-l p-2 pl-3 transition-colors ${
+                value.to
+                  ? "bg-primary/10 ring-1 ring-primary"
+                  : activeField === "check-out"
+                    ? "bg-accent ring-1 ring-primary"
+                    : ""
+              }`}
+            >
               <p className="text-xs font-semibold uppercase text-muted-foreground">
                 Checkout
               </p>
 
               <p className="truncate text-sm font-medium">
-                {dateLabel(value?.to)}
+                {dateLabel(value.to)}
               </p>
             </div>
           </div>
@@ -144,7 +198,9 @@ const DateRangePicker = ({
             <p className="text-xs text-muted-foreground">
               {selectedNights > 0
                 ? `${selectedNights} nights selected`
-                : "Add your check-in and checkout dates"}
+                : activeField === "check-out"
+                  ? "Now select your checkout date"
+                  : "Select your check-in date"}
             </p>
           </div>
 
@@ -159,9 +215,36 @@ const DateRangePicker = ({
           </Button>
         </div>
 
+        <div className="mb-3 grid grid-cols-2 gap-2" role="group" aria-label="Choose which stay date to select">
+          <Button
+            type="button"
+            variant={activeField === "check-in" || Boolean(value.from) ? "default" : "outline"}
+            aria-pressed={activeField === "check-in"}
+            onClick={() => handleChooseField("check-in")}
+          >
+            Check-in{value.from ? ` · ${format(value.from, "dd MMM")}` : ""}
+          </Button>
+          <Button
+            type="button"
+            variant={activeField === "check-out" || Boolean(value.to) ? "default" : "outline"}
+            aria-pressed={activeField === "check-out"}
+            disabled={!value.from}
+            onClick={() => handleChooseField("check-out")}
+          >
+            Checkout{value.to ? ` · ${format(value.to, "dd MMM")}` : ""}
+          </Button>
+        </div>
+
         {loading ? (
           <div className="flex h-64 items-center justify-center text-sm text-muted-foreground">
             Checking availability...
+          </div>
+        ) : availabilityError ? (
+          <div className="flex h-64 flex-col items-center justify-center gap-3 text-center text-sm" role="alert">
+            <p>Could not load booked dates. Try again before choosing dates.</p>
+            <Button type="button" variant="outline" onClick={onRetryAvailability}>
+              Retry
+            </Button>
           </div>
         ) : (
           <div
@@ -194,7 +277,12 @@ const DateRangePicker = ({
             type="button"
             size="sm"
             onClick={() => setOpen(false)}
-            disabled={!value?.from || !value?.to || selectedNights < minNights}
+            disabled={
+              !value.from ||
+              !value.to ||
+              selectedNights < minNights ||
+              selectedNights > maxNights
+            }
           >
             Done
           </Button>
