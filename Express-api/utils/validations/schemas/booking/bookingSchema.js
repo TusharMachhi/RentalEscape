@@ -56,3 +56,26 @@ export const bookingListSchema = z.object({
     period: z.enum(["upcoming", "past"]).optional(),
   }),
 });
+
+export const hostBookingListSchema = z.object({
+  body: z.object({}).optional(), params: z.object({}),
+  query: z.object({
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+    status: z.enum(["pending", "confirmed", "cancelled", "completed", "rejected", "expired"]).optional(),
+    period: z.enum(["upcoming", "current", "past"]).optional(),
+    search: z.string().trim().max(100).optional(),
+    from: dateOnly.optional(), to: dateOnly.optional(),
+  }).strict().refine((query) => !query.from || !query.to || query.from <= query.to, { message: "Start date must be before end date", path: ["from"] }),
+});
+
+export const adminBookingListSchema = z.object({
+  body: z.object({}).optional(), params: z.object({}),
+  query: z.object({
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+    status: z.enum(["pending", "confirmed", "cancelled", "completed", "rejected", "expired"]).optional(),
+    search: z.string().trim().max(100).optional(),
+    from: dateOnly.optional(), to: dateOnly.optional(),
+  }).strict().refine((query) => !query.from || !query.to || query.from <= query.to, { message: "Start date must be before end date", path: ["from"] }),
+});

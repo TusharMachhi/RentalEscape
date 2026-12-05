@@ -4,8 +4,11 @@ import AppRoutes from "./routes/AppRoutes.jsx";
 
 class AppErrorBoundary extends Component {
   state = { error: false };
-  static getDerivedStateFromError() {
-    return { error: true };
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+  componentDidCatch(error, info) {
+    console.error("Admin dashboard render failed", error, info.componentStack);
   }
   render() {
     return this.state.error ? (
@@ -13,6 +16,7 @@ class AppErrorBoundary extends Component {
         <div className="error-illustration">!</div>
         <h1>Something went wrong</h1>
         <p>The dashboard hit an unexpected error.</p>
+        {import.meta.env.DEV && <pre className="error-detail">{this.state.error?.message}</pre>}
         <button
           className="button button-primary"
           onClick={() => window.location.reload()}

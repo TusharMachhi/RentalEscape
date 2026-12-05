@@ -28,6 +28,10 @@ export const auth = asyncHandler(async (req, res, next) => {
   if (["POST", "PATCH", "PUT", "DELETE"].includes(req.method)) assertCsrfRequest(req);
   else if (!req.cookies?.csrfToken) setCsrfCookie(res);
 
-  req.user = { ...decoded, roles: user.roles?.length ? user.roles : [user.role || "user"] };
+  // `roles` may contain secondary permissions, while `role` remains the
+  // account's primary role. Keep both so an incomplete legacy roles array
+  // cannot lock a valid user out of user/host routes.
+  const roles = [...new Set([...(user.roles || []), user.role || "user"])];
+  req.user = { ...decoded, role: user.role || decoded.role, roles };
   next();
 });

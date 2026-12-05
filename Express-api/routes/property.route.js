@@ -15,6 +15,7 @@ import {
   propertyAvailabilitySchema,
   adminPropertyListSchema,
   propertyModerationSchema,
+  adminListingStatusSchema,
   hostPropertyListSchema,
   hostApplicationsSchema,
   hostPropertyIdSchema,
@@ -30,6 +31,7 @@ import {
   getHostProperties,
   getAdminProperties,
   moderateProperty,
+  updateAdminListingStatus,
   getRandomProperty,
   getHostProperty,
   getHostPropertyAvailability,
@@ -40,6 +42,7 @@ import {
   setHostListingStatus,
 } from "../controllers/property.controller.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
+import { recordAdminActivity } from "../utils/middleware/adminActivity.js";
 
 const router = express.Router();
 
@@ -73,8 +76,10 @@ router.patch(
   auth,
   roleAuth("admin"),
   validateZod(propertyModerationSchema),
+  recordAdminActivity("properties"),
   asyncHandler(moderateProperty),
 );
+router.patch("/admin/:id/listing-status", auth, roleAuth("admin"), validateZod(adminListingStatusSchema), recordAdminActivity("properties"), asyncHandler(updateAdminListingStatus));
 
 router.route("/create-property").post(
   auth,

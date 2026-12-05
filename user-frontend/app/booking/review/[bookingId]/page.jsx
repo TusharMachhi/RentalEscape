@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import BookingReview from "@/components/bookings/BookingReview";
+import BookingReview from "@/features/bookings/components/BookingReview";
 
 async function Review({ params }) {
   const { bookingId } = await params;
@@ -7,5 +7,15 @@ async function Review({ params }) {
 }
 
 export default function Page({ params }) {
-  return <Suspense fallback={<main className="mx-auto max-w-3xl px-5 py-12">Loading booking review…</main>}><Review params={params} /></Suspense>;
+  return (
+    <Suspense
+      fallback={
+        <main className="mx-auto max-w-3xl px-5 py-12">
+          Loading booking review…
+        </main>
+      }
+    >
+      <Review params={params} />
+    </Suspense>
+  );
 }

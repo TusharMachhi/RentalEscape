@@ -7,6 +7,8 @@ const request = (query) => ({ body: {}, params: {}, query });
 
 test("dashboard date filters accept UTC date-only ranges and reject invalid dates", () => {
   assert.equal(dashboardRangeSchema.safeParse(request({ from: "2026-12-01", to: "2026-12-02" })).success, true);
+  assert.equal(dashboardRangeSchema.safeParse(request({ from: "2026-12-01", to: "2026-12-07", groupBy: "day" })).success, true);
+  assert.equal(dashboardRangeSchema.safeParse(request({ groupBy: "year" })).success, false);
   assert.equal(dashboardRangeSchema.safeParse(request({ from: "2026-02-30" })).success, false);
   assert.equal(dashboardRangeSchema.safeParse(request({ from: "2026-12-03", to: "2026-12-02" })).success, false);
 });

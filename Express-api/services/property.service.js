@@ -9,6 +9,8 @@ import fs from "node:fs/promises";
 import pLimit from "p-limit";
 import { randomUUID } from "node:crypto";
 import { userRepo } from "../repositories/user.repo.js";
+import { reviewRepo } from "../repositories/review.repo.js";
+import { buildAmenityPatterns } from "../utils/amenitySearch.js";
 
 const uploadImages = async (files, folder) => {
   const limit = pLimit(3);
@@ -143,7 +145,7 @@ export const propertyService = {
     }
     if (data.allowsPets === "true" || data.allowsPets === true) filter["guests.allowsPets"] = true;
     if (data.instantBooking === "true" || data.instantBooking === true) filter["bookingRules.instantBooking"] = true;
-    const amenities = String(data.amenities || "").split(",").map((value) => value.trim()).filter(Boolean);
+    const amenities = buildAmenityPatterns(data.amenities);
     if (amenities.length) filter.amenities = { $all: amenities };
     if (data.bbox) {
       const [west, south, east, north] = data.bbox.split(",").map(Number);
@@ -160,8 +162,9 @@ export const propertyService = {
       propertyRepo.countDocuments(filter),
       propertyRepo.searchPublic({ filter, sort: sorts[data.sort] || sorts.recommended, skip: (page - 1) * limit, limit, textSearch: false }),
     ]);
+    const ratings = await reviewRepo.getRatingSummaries(properties);
     return {
-      properties,
+      properties: properties.map((property) => ({ ...property, rating: ratings.get(property._id.toString()) || { average: 0, count: 0 } })),
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit), hasNextPage: page * limit < total, hasPrevPage: page > 1 },
     };
   },
@@ -171,7 +174,8 @@ export const propertyService = {
       throw new ApiError(404, "this property does not exixst");
     }
 
-    return property;
+    const ratings = await reviewRepo.getRatingSummaries([property._id]);
+    return { ...property.toObject(), rating: ratings.get(property._id.toString()) || { average: 0, count: 0 } };
   },
   getRandomProperty: async () => {
     const property = await propertyRepo.getRandomProperty();
@@ -179,7 +183,8 @@ export const propertyService = {
     if (!property) {
       throw new ApiError(404, "property not found");
     }
-    return property;
+    const ratings = await reviewRepo.getRatingSummaries([property._id]);
+    return { ...property, rating: ratings.get(property._id.toString()) || { average: 0, count: 0 } };
   },
   getHostProperties: async (hostId, { page, limit, status, search, sort = "newest" }) => {
     const filter = { host: hostId, ...(status ? { status } : {}), ...(search ? { title: { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" } } : {}) };
@@ -203,13 +208,13 @@ export const propertyService = {
       },
     };
   },
-  getAdminProperties: async ({ page, limit, status }) => {
-    const filter =
-      status === "unapproved"
-        ? { status: { $in: ["draft", "pending"] } }
-        : status
-          ? { status }
-          : {};
+  getAdminProperties: async ({ page, limit, status, search, category, host }) => {
+    const filter = {
+      ...(category ? { category } : {}),
+      ...(host ? { host } : {}),
+      ...(search ? { $or: ["title", "city", "country"].map((field) => ({ [field]: { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" } })) } : {}),
+      ...(status === "unapproved" ? { status: { $in: ["draft", "pending"] } } : status ? { status } : {}),
+    };
     const total = await propertyRepo.countDocuments(filter);
     const properties = await propertyModel
       .find(filter)
@@ -253,6 +258,15 @@ export const propertyService = {
       const reviewed = await userRepo.reviewHostApplication(owner._id, status, rejectionReason?.trim() || "", adminId);
       if (!reviewed) throw new ApiError(409, "Host application was already reviewed");
     }
+    return updated;
+  },
+  updateAdminListingStatus: async (propertyId, status) => {
+    const property = await propertyRepo.findById(propertyId);
+    if (!property) throw new ApiError(404, "Property not found");
+    const allowed = (property.status === "approved" && status === "inactive") || (property.status === "inactive" && status === "approved");
+    if (!allowed) throw new ApiError(409, "Only approved listings can be paused, and only paused listings can be republished");
+    const updated = await propertyRepo.updateAdminListingStatus(propertyId, property.status, status);
+    if (!updated) throw new ApiError(409, "Listing status changed before this update could be saved");
     return updated;
   },
   getHostProperty: async (id, hostId) => {

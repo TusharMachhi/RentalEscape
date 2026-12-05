@@ -282,9 +282,10 @@ const adminPropertyListSchema = z.object({
   query: z.object({
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(100).default(20),
-    status: z
-      .enum(["draft", "pending", "approved", "rejected", "unapproved"])
-      .optional(),
+    status: z.enum(["draft", "pending", "approved", "rejected", "unapproved", "inactive", "suspended"]).optional(),
+    search: z.string().trim().max(100).optional(),
+    category: z.string().regex(/^[\da-f]{24}$/i).optional(),
+    host: z.string().regex(/^[\da-f]{24}$/i).optional(),
   }),
 });
 
@@ -300,6 +301,12 @@ const propertyModerationSchema = z.object({
         status !== "rejected" || Boolean(rejectionReason?.length),
       { message: "A rejection reason is required", path: ["rejectionReason"] },
     ),
+  params: z.object({ id: objectIdSchema }),
+  query: z.object({}),
+});
+
+const adminListingStatusSchema = z.object({
+  body: z.object({ status: z.enum(["approved", "inactive"]) }).strict(),
   params: z.object({ id: objectIdSchema }),
   query: z.object({}),
 });
@@ -350,5 +357,6 @@ export {
   propertyListSchema,
   adminPropertyListSchema,
   propertyModerationSchema,
+  adminListingStatusSchema,
   publicPropertySearchSchema,
 };

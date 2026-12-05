@@ -3,9 +3,10 @@ import { userRepo } from "../repositories/user.repo.js";
 import { ApiError } from "../utils/ErorrClassAPi.js";
 import { genAccessAndRefreshToken } from "../utils/genRefAndAcessToken.js";
 import { uploadToCloudinary, deleteFromCloudinary } from "../utils/middleware/cloudinary.js";
-import { ApiFeatures } from "../utils/middleware/ApiFeatures.js";
 import { hashAuthToken, safeTokenHashEqual } from "../utils/authTokens.js";
 import { authService } from "./auth.service.js";
+import Booking from "../models/booking.model.js";
+import Property from "../models/property.model.js";
 
 export const userServices = {
   register: async (data) => {
@@ -72,16 +73,21 @@ export const userServices = {
     return { accessToken, refreshToken: nextRefreshToken };
   },
   getAllUser: async (data) => {
-    const totalDocs = await userRepo.totalDocuments();
-    const features = new ApiFeatures(userRepo.find(), data, totalDocs)
-      .filter()
-      .sort()
-      .fields()
-      .paginate();
-
-    const users = await features.query;
-
-    return { pagination: features.pagination, users };
+    const filter = {};
+    if (data.role === "host" || data.role === "admin") filter.$or = [{ role: data.role }, { roles: data.role }];
+    else if (data.role) filter.role = data.role;
+    if (data.active !== undefined) filter.active = data.active === "true";
+    if (data.search) {
+      const escaped = data.search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const matches = { $or: ["userName", "email", "phone"].map((field) => ({ [field]: { $regex: escaped, $options: "i" } })) };
+      filter.$and = [...(filter.$and || []), matches];
+    }
+    const skip = (data.page - 1) * data.limit;
+    const [users, total] = await Promise.all([
+      userRepo.findAdminUsers({ filter, skip, limit: data.limit }),
+      userRepo.countAdminUsers(filter),
+    ]);
+    return { users, pagination: { page: data.page, limit: data.limit, total, totalPages: Math.ceil(total / data.limit) } };
     //   let queryObj = { ...data };
     //   console.log(queryObj);
 
@@ -145,6 +151,27 @@ export const userServices = {
       throw new ApiError(404, "user not found");
     }
     return user;
+  },
+  getAdminUser: async (id) => {
+    const user = await userRepo.findAdminUserById(id);
+    if (!user) throw new ApiError(404, "user not found");
+    const [properties, bookings] = await Promise.all([
+      Property.find({ host: id }).sort({ createdAt: -1 }).limit(20).select("title status city country thumbnail createdAt").lean(),
+      Booking.find({ $or: [{ guest: id }, { host: id }] }).sort({ createdAt: -1 }).limit(20)
+        .select("property guest host status checkIn checkOut pricing.totalAmount pricing.currency createdAt")
+        .populate("property", "title city country").lean(),
+    ]);
+    return { ...user, properties, bookings };
+  },
+  updateAdminUser: async (id, active, currentAdminId) => {
+    const user = await userRepo.findById(id);
+    if (!user) throw new ApiError(404, "user not found");
+    if (user.role === "admin" || user.roles?.includes("admin")) throw new ApiError(409, "Admin accounts cannot be changed through user management");
+    if (!active && id === currentAdminId) throw new ApiError(409, "You cannot deactivate your own account");
+    const updates = active
+      ? { $set: { active: true } }
+      : { $set: { active: false }, $unset: { refreshToken: 1, refreshTokenHash: 1 }, $inc: { sessionVersion: 1 } };
+    return userRepo.updateAdminUser(id, updates);
   },
   updateProfile: async (userId, data) => {
     const user = await userRepo.updateById(userId, data);

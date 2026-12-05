@@ -1,6 +1,6 @@
-import Property from "@/components/property/Property";
-import Skeleton from "@/components/property/Skeleton";
-import Hero from "@/components/property/Hero";
+import Property from "@/features/properties/components/PropertySections";
+import Skeleton from "@/features/properties/components/Skeleton";
+import Hero from "@/features/properties/components/Hero";
 import { Suspense } from "react";
 
 const PropertyList = () => {

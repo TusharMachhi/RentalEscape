@@ -3,6 +3,8 @@ import { bookingRepo } from "../repositories/booking.repo.js";
 import { propertyRepo } from "../repositories/property.repo.js";
 import Payment from "../models/payment.model.js";
 import mongoose from "mongoose";
+import User from "../models/user.model.js";
+import Property from "../models/property.model.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const HOLD_DURATION_MS = 15 * 60 * 1000;
@@ -116,12 +118,73 @@ export const bookingService = {
     return { bookings, pagination: paginationFor(page, limit, total) };
   },
 
-  getHostBookings: async (hostId, { page, limit, status, period }) => {
-    const filter = { host: hostId, ...(status ? { status } : {}), ...(period === "upcoming" ? { checkOut: { $gte: new Date() } } : period === "past" ? { checkOut: { $lt: new Date() } } : {}) };
+  getHostBookings: async (hostId, { page, limit, status, period, search, from, to }) => {
+    const current = new Date();
+    const today = new Date(Date.UTC(current.getUTCFullYear(), current.getUTCMonth(), current.getUTCDate()));
+    const filter = { ...(status ? { status } : {}) };
+    if (period === "upcoming") {
+      if (status && !["pending", "confirmed"].includes(status)) filter.status = "__no_match__";
+      else if (!status) filter.status = { $in: ["pending", "confirmed"] };
+      filter.checkIn = { $gt: today };
+    }
+    if (period === "current") { filter.status = status && status !== "confirmed" ? "__no_match__" : "confirmed"; filter.checkIn = { $lte: today }; filter.checkOut = { $gt: today }; }
+    if (period === "past") filter.checkOut = { $lte: today };
+    if (from || to) {
+      const until = to ? new Date(`${to}T00:00:00.000Z`) : null;
+      if (until) until.setUTCDate(until.getUTCDate() + 1);
+      const checkIn = { ...(filter.checkIn || {}) };
+      if (from) {
+        const lowerBound = new Date(`${from}T00:00:00.000Z`);
+        checkIn.$gte = checkIn.$gte && checkIn.$gte > lowerBound ? checkIn.$gte : lowerBound;
+      }
+      if (until) checkIn.$lt = until;
+      filter.checkIn = checkIn;
+    }
+    if (search) {
+      const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const [matchedUsers, matchedProperties] = await Promise.all([
+        User.find({ $or: ["userName", "email"].map((field) => ({ [field]: { $regex: escaped, $options: "i" } })) }).select("_id").limit(500).lean(),
+        Property.find({ host: hostId, title: { $regex: escaped, $options: "i" } }).select("_id").limit(500).lean(),
+      ]);
+      filter.$or = [{ guest: { $in: matchedUsers.map((user) => user._id) } }, { property: { $in: matchedProperties.map((property) => property._id) } }];
+    }
     const [bookings, total] = await Promise.all([
-      bookingRepo.findForHost(hostId, { skip: (page - 1) * limit, limit, status, period }),
+      bookingRepo.findForHost(hostId, { skip: (page - 1) * limit, limit, filter }),
+      bookingRepo.count({ host: hostId, ...filter }),
+    ]);
+    const payments = await Payment.find({ booking: { $in: bookings.map(({ _id }) => _id) } })
+      .sort({ createdAt: -1 }).select("booking status amount currency paidAt").lean();
+    const paymentByBooking = new Map();
+    for (const payment of payments) if (!paymentByBooking.has(payment.booking.toString())) paymentByBooking.set(payment.booking.toString(), payment);
+    for (const booking of bookings) booking.payment = paymentByBooking.get(booking._id.toString()) || null;
+    return { bookings, pagination: paginationFor(page, limit, total) };
+  },
+
+  getAdminBookings: async ({ page, limit, status, search, from, to }) => {
+    const filter = {};
+    if (status) filter.status = status;
+    if (from || to) {
+      const until = to ? new Date(`${to}T00:00:00.000Z`) : null;
+      if (until) until.setUTCDate(until.getUTCDate() + 1);
+      filter.createdAt = { ...(from ? { $gte: new Date(`${from}T00:00:00.000Z`) } : {}), ...(until ? { $lt: until } : {}) };
+    }
+    if (search) {
+      const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const [matchedUsers, matchedProperties] = await Promise.all([
+        User.find({ $or: ["userName", "email"].map((field) => ({ [field]: { $regex: escaped, $options: "i" } })) }).select("_id").limit(500).lean(),
+        Property.find({ title: { $regex: escaped, $options: "i" } }).select("_id").limit(500).lean(),
+      ]);
+      filter.$or = [{ razorpayOrderId: { $regex: escaped, $options: "i" } }, { razorpayPaymentId: { $regex: escaped, $options: "i" } }, { guest: { $in: matchedUsers.map((user) => user._id) } }, { host: { $in: matchedUsers.map((user) => user._id) } }, { property: { $in: matchedProperties.map((property) => property._id) } }];
+    }
+    const [bookings, total] = await Promise.all([
+      bookingRepo.findAdmin({ filter, skip: (page - 1) * limit, limit }),
       bookingRepo.count(filter),
     ]);
+    const payments = await Payment.find({ booking: { $in: bookings.map(({ _id }) => _id) } })
+      .sort({ createdAt: -1 }).select("booking status amount currency paidAt provider providerPaymentId providerOrderId refundedAt refundStatus").lean();
+    const paymentByBooking = new Map();
+    for (const payment of payments) if (!paymentByBooking.has(payment.booking.toString())) paymentByBooking.set(payment.booking.toString(), payment);
+    for (const booking of bookings) booking.payment = paymentByBooking.get(booking._id.toString()) || null;
     return { bookings, pagination: paginationFor(page, limit, total) };
   },
 

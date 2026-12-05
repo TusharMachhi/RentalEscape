@@ -51,9 +51,10 @@ export function RevenueChart({
   title = "Revenue trend",
   subtitle = "Recorded payment volume",
 }) {
-  const currencies = [...new Set(rows.map((row) => row.currency))];
+  const safeRows = Array.isArray(rows) ? rows.filter((row) => row && row.currency && Number.isFinite(Number(row.grossPaidBookingValue)) && Number.isFinite(Date.parse(row.period))) : [];
+  const currencies = [...new Set(safeRows.map((row) => row.currency))];
   const chartRows = [
-    ...rows
+    ...safeRows
       .reduce((map, row) => {
         const key = new Date(row.period).toISOString();
         const point = map.get(key) || { period: key };

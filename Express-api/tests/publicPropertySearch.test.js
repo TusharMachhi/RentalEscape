@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { publicPropertySearchSchema } from "../utils/validations/schemas/property/propertySchema.js";
+import { buildAmenityPatterns } from "../utils/amenitySearch.js";
 
 test("public search accepts supported filters and applies safe pagination defaults", () => {
   const parsed = publicPropertySearchSchema.parse({ params: {}, query: { q: "villa", minPrice: "1000", minGuests: "2", maxGuests: "6", roomType: "private_room", amenities: "Wi-Fi,Pool" } });
@@ -21,4 +22,12 @@ test("public search rejects invalid ranges, bbox and oversized pages", () => {
   assert.equal(publicPropertySearchSchema.safeParse({ params: {}, query: { bbox: "5,100,6,101" } }).success, false);
   assert.equal(publicPropertySearchSchema.safeParse({ params: {}, query: { limit: "500" } }).success, false);
   assert.equal(publicPropertySearchSchema.safeParse({ params: {}, query: { minGuests: "6", maxGuests: "2" } }).success, false);
+});
+
+test("amenity search matches case and legacy spelling variants", () => {
+  const [wifi, kitchen, pool, parking] = buildAmenityPatterns("Wi-Fi,Kitchen,Swimming pool,Free parking");
+  assert.equal(wifi.test("wifi") && wifi.test("WiFi") && wifi.test("Wi-Fi"), true);
+  assert.equal(kitchen.test("kitchen"), true);
+  assert.equal(pool.test("private_pool") && pool.test("Swimming pool"), true);
+  assert.equal(parking.test("Parking") && parking.test("free_parking"), true);
 });

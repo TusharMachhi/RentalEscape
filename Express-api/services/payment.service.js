@@ -3,6 +3,7 @@ import Razorpay from "razorpay";
 import { ApiError } from "../utils/ErorrClassAPi.js";
 import { bookingRepo } from "../repositories/booking.repo.js";
 import { paymentRepo } from "../repositories/payment.repo.js";
+import User from "../models/user.model.js";
 
 const razorpayClient = () => {
   const { RAZORPAY_KEY_ID: key_id, RAZORPAY_KEY_SECRET: key_secret } = process.env;
@@ -204,10 +205,23 @@ export const paymentService = {
     return { payments, pagination: paginationFor(page, limit, total) };
   },
 
-  getAllPayments: async ({ page, limit }) => {
+  getAllPayments: async ({ page, limit, status, search, from, to }) => {
+    const filter = {};
+    if (status) filter.status = status;
+    if (from || to) {
+      const until = to ? new Date(`${to}T00:00:00.000Z`) : null;
+      if (until) until.setUTCDate(until.getUTCDate() + 1);
+      filter.createdAt = { ...(from ? { $gte: new Date(`${from}T00:00:00.000Z`) } : {}), ...(until ? { $lt: until } : {}) };
+    }
+    if (search) {
+      const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const users = await User.find({ $or: ["userName", "email"].map((field) => ({ [field]: { $regex: escaped, $options: "i" } })) }).select("_id").limit(500).lean();
+      filter.$or = ["providerOrderId", "providerPaymentId"].map((field) => ({ [field]: { $regex: escaped, $options: "i" } }));
+      filter.$or.push({ user: { $in: users.map((user) => user._id) } });
+    }
     const [payments, total] = await Promise.all([
-      paymentRepo.findAll({ skip: (page - 1) * limit, limit }),
-      paymentRepo.count(),
+      paymentRepo.findAll({ skip: (page - 1) * limit, limit, filter }),
+      paymentRepo.count(filter),
     ]);
     return { payments, pagination: paginationFor(page, limit, total) };
   },

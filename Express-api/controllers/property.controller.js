@@ -104,6 +104,11 @@ export const moderateProperty = async (req, res) => {
   res.status(200).json(new ResponseApi(200, "property status updated", property));
 };
 
+export const updateAdminListingStatus = async (req, res) => {
+  const property = await propertyService.updateAdminListingStatus(req.validated.params.id, req.validated.body.status);
+  res.status(200).json(new ResponseApi(200, "admin listing status updated", property));
+};
+
 export const getHostProperty = async (req, res) => {
   const property = await propertyService.getHostProperty(req.validated.params.id, req.user.userId);
   res.status(200).json(new ResponseApi(200, "host property fetched", property));

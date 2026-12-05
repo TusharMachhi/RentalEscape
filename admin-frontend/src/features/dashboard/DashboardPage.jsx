@@ -18,10 +18,14 @@ function moneyLabel(amounts) {
   if (!rows.length) return "—";
   if (rows.length > 1) return "Multiple currencies";
   const [currency, amount] = rows[0];
-  return new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 0 }).format(amount);
+  try {
+    return new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 0 }).format(Number(amount) || 0);
+  } catch {
+    return `${currency} ${Number(amount || 0).toLocaleString()}`;
+  }
 }
 function csvDownload(rows) {
-  const content = ["Period,Currency,Gross paid booking value,Payment count", ...rows.map((row) => [new Date(row.period).toISOString(), row.currency, row.grossPaidBookingValue, row.paymentCount].join(","))].join("\n");
+  const content = ["Period,Currency,Gross paid booking value,Payment count", ...rows.map((row) => [row.period && Number.isFinite(Date.parse(row.period)) ? new Date(row.period).toISOString() : "", row.currency, row.grossPaidBookingValue, row.paymentCount].join(","))].join("\n");
   const url = URL.createObjectURL(new Blob([content], { type: "text/csv" }));
   const link = document.createElement("a"); link.href = url; link.download = "escaperental-revenue.csv"; link.click(); URL.revokeObjectURL(url);
 }

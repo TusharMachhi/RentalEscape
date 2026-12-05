@@ -52,13 +52,21 @@ export const refresAceeshToken = async (req, res) => {
 };
 
 export const getAllUser = async (req, res) => {
-  const query = req.query;
-
-  const users = await userServices.getAllUser(query);
+  const users = await userServices.getAllUser(req.validated.query);
 
   res
     .status(200)
     .json(new ResponseApi(200, "all user fetch successfully", users));
+};
+
+export const getAdminUser = async (req, res) => {
+  const user = await userServices.getAdminUser(req.validated.params.id);
+  res.status(200).json(new ResponseApi(200, "user details fetched", user));
+};
+
+export const updateAdminUser = async (req, res) => {
+  const user = await userServices.updateAdminUser(req.validated.params.id, req.validated.body.active, req.user.userId);
+  res.status(200).json(new ResponseApi(200, "user account updated", user));
 };
 
 export const uploadProfileImage = async (req, res) => {

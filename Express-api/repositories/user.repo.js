@@ -70,4 +70,8 @@ export const userRepo = {
     .populate({ path: "hostApplication.property", select: "title status city country thumbnail images pricing rejectionReason" })
     .lean(),
   countHostApplications: () => Model.countDocuments({ "hostApplication.status": { $in: ["pending", "approved", "rejected"] } }),
+  findAdminUsers: ({ filter, skip, limit }) => Model.find(filter).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(limit).select("userName email phone role roles active profile hostApplication createdAt emailVerified").populate({ path: "hostApplication.property", select: "title status" }).lean(),
+  countAdminUsers: (filter) => Model.countDocuments(filter),
+  findAdminUserById: (id) => Model.findById(id).select("userName email phone role roles active profile hostApplication createdAt updatedAt emailVerified").lean(),
+  updateAdminUser: (id, updates) => Model.findByIdAndUpdate(id, updates, { new: true, runValidators: true }).select("userName email phone role roles active profile hostApplication createdAt emailVerified").lean(),
 };

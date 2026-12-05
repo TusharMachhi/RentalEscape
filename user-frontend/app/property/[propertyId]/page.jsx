@@ -1,6 +1,6 @@
-import PropertyDetail from "@/components/property/PropertDetailPage";
+import PropertyDetail from "@/features/properties/components/PropertyDetailPage";
 import { Suspense } from "react";
-import Skeleton from "@/components/property/Skeleton";
+import Skeleton from "@/features/properties/components/Skeleton";
 
 const page = ({ params }) => {
   return (

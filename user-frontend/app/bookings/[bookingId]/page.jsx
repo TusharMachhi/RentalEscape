@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import BookingDetails from "@/components/bookings/BookingDetails";
+import BookingDetails from "@/features/bookings/components/BookingDetails";
 
 async function Details({ params }) {
   const { bookingId } = await params;
@@ -7,5 +7,9 @@ async function Details({ params }) {
 }
 
 export default function Page({ params }) {
-  return <Suspense fallback={<main className="p-12">Loading booking…</main>}><Details params={params} /></Suspense>;
+  return (
+    <Suspense fallback={<main className="p-12">Loading booking…</main>}>
+      <Details params={params} />
+    </Suspense>
+  );
 }

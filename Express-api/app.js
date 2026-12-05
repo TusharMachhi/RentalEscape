@@ -5,6 +5,7 @@ import propertyRoute from "./routes/property.route.js";
 import bookingRoute from "./routes/booking.route.js";
 import reviewRoute from "./routes/review.route.js";
 import paymentRoute from "./routes/payment.route.js";
+import favoriteRoute from "./routes/favorite.route.js";
 import { adminDashboardRoute, hostDashboardRoute } from "./routes/dashboard.route.js";
 import { configureCors } from "./config/corsConfig.js";
 import { apiVersioning } from "./utils/middleware/apiVersioning.js";
@@ -38,6 +39,7 @@ app.use("/api/v1/property", propertyRoute);
 app.use("/api/v1/bookings", bookingRoute);
 app.use("/api/v1/reviews", reviewRoute);
 app.use("/api/v1/payments", paymentRoute);
+app.use("/api/v1/favorites", favoriteRoute);
 app.use("/api/v1/admin/dashboard", adminDashboardRoute);
 app.use("/api/v1/host/dashboard", hostDashboardRoute);
 app.all("/{*splat}", (req, res, next) => {

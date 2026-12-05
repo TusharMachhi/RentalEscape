@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Formik, Form, Field, ErrorMessage } from "formik";
 import { z } from "zod";
-import { Check, Eye, X } from "lucide-react";
+import { Check, Eye, Search, X, Pause, Play } from "lucide-react";
+import { useEffect } from "react";
 import PageHeader from "../../components/common/PageHeader.jsx";
 import DataTable from "../../components/tables/DataTable.jsx";
 import Pagination from "../../components/common/Pagination.jsx";
@@ -10,7 +11,8 @@ import { ErrorState, LoadingPanel } from "../../components/common/Feedback.jsx";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../../components/ui/dialog.jsx";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select.jsx";
 import { getErrorMessage } from "../../services/apiClient.js";
-import { useAdminProperties, useModerateProperty } from "./propertyHooks.js";
+import { useAdminProperties, useModerateProperty, useSetAdminListingStatus } from "./propertyHooks.js";
+import api, { unwrap } from "../../services/apiClient.js";
 
 const rejectionSchema = z.object({ reason: z.string().trim().min(2, "Add a reason for the host").max(500, "Keep the reason under 500 characters") });
 const validateRejection = (values) => { const result = rejectionSchema.safeParse(values); return result.success ? {} : Object.fromEntries(result.error.issues.map((issue) => [issue.path[0], issue.message])); };
@@ -18,11 +20,14 @@ const validateRejection = (values) => { const result = rejectionSchema.safeParse
 export default function PropertiesPage() {
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("unapproved");
+  const [search, setSearch] = useState(""); const [category, setCategory] = useState(""); const [host, setHost] = useState(""); const [categories, setCategories] = useState([]); const [hosts, setHosts] = useState([]);
   const [rejecting, setRejecting] = useState(null);
   const [reviewing, setReviewing] = useState(null);
   const [selected, setSelected] = useState([]);
-  const query = useAdminProperties({ page, limit: 10, ...(status === "all" ? {} : { status }) });
+  useEffect(() => { api.get("/category/admin").then(unwrap).then(setCategories).catch(() => {}); api.get("/users/getall-users", { params: { page: 1, limit: 100, role: "host" } }).then(unwrap).then((result) => setHosts(result.users || [])).catch(() => {}); }, []);
+  const query = useAdminProperties({ page, limit: 10, ...(status === "all" ? {} : { status }), ...(search ? { search } : {}), ...(category ? { category } : {}), ...(host ? { host } : {}) });
   const moderation = useModerateProperty();
+  const listingStatus = useSetAdminListingStatus();
   const rows = query.data?.properties || [];
   const act = async (id, nextStatus, rejectionReason) => { try { await moderation.mutateAsync({ id, status: nextStatus, rejectionReason }); setRejecting(null); } catch { /* The error is shown below and query state is restored. */ } };
   const columns = [
@@ -31,9 +36,10 @@ export default function PropertiesPage() {
     { key: "city", label: "Location", value: (row) => `${row.city || ""} ${row.country || ""}`, render: (row) => <span>{row.city}, {row.country}</span> },
     { key: "createdAt", label: "Submitted", value: (row) => new Date(row.createdAt).toLocaleDateString(), render: (row) => new Date(row.createdAt).toLocaleDateString() },
     { key: "status", label: "Status", value: (row) => row.status, render: (row) => <StatusBadge status={row.status}/> },
-    { key: "actions", label: "Actions", sortable: false, value: () => "", render: (row) => <div className="row-actions"><button className="icon-action" aria-label={`Review ${row.title}`} onClick={() => setReviewing(row)}><Eye size={15}/></button>{["draft", "pending"].includes(row.status) ? <><button className="icon-action approve-action" aria-label={`Approve ${row.title}`} disabled={moderation.isPending} onClick={() => act(row._id, "approved")}><Check size={15}/></button><button className="icon-action reject-action" aria-label={`Reject ${row.title}`} disabled={moderation.isPending} onClick={() => setRejecting(row)}><X size={15}/></button></> : <span className="muted-copy">Reviewed</span>}</div> },
+    { key: "actions", label: "Actions", sortable: false, value: () => "", render: (row) => <div className="row-actions"><button className="icon-action" aria-label={`Review ${row.title}`} onClick={() => setReviewing(row)}><Eye size={15}/></button>{["draft", "pending"].includes(row.status) ? <><button className="icon-action approve-action" aria-label={`Approve ${row.title}`} disabled={moderation.isPending} onClick={() => act(row._id, "approved")}><Check size={15}/></button><button className="icon-action reject-action" aria-label={`Reject ${row.title}`} disabled={moderation.isPending} onClick={() => setRejecting(row)}><X size={15}/></button></> : ["approved", "inactive"].includes(row.status) ? <button className={`icon-action ${row.status === "approved" ? "reject-action" : "approve-action"}`} aria-label={`${row.status === "approved" ? "Pause" : "Republish"} ${row.title}`} disabled={listingStatus.isPending} onClick={() => listingStatus.mutate({ id: row._id, status: row.status === "approved" ? "inactive" : "approved" })}>{row.status === "approved" ? <Pause size={15}/> : <Play size={15}/>}</button> : <span className="muted-copy">{row.status}</span>}</div> },
   ];
-  return <><PageHeader eyebrow="CATALOG MANAGEMENT" title="Properties" description="Review property submissions and keep the marketplace quality high." actions={<Select value={status} onValueChange={(value) => { setStatus(value); setPage(1); }}><SelectTrigger aria-label="Filter property status"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="unapproved">Awaiting review</SelectItem><SelectItem value="pending">Pending</SelectItem><SelectItem value="approved">Approved</SelectItem><SelectItem value="rejected">Rejected</SelectItem><SelectItem value="all">All statuses</SelectItem></SelectContent></Select>}/>
+  return <><PageHeader eyebrow="CATALOG MANAGEMENT" title="Properties" description="Review property submissions and keep the marketplace quality high." actions={<><label className="search-field"><Search size={15}/><input aria-label="Search properties" placeholder="Search listings" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }}/></label><Select value={status} onValueChange={(value) => { setStatus(value); setPage(1); }}><SelectTrigger aria-label="Filter property status"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="unapproved">Awaiting review</SelectItem>{["pending", "approved", "inactive", "suspended", "rejected", "all"].map((value) => <SelectItem key={value} value={value}>{value === "all" ? "All statuses" : value}</SelectItem>)}</SelectContent></Select> </>}/>
+    <div className="user-filters"><select aria-label="Filter by category" value={category} onChange={(e) => { setCategory(e.target.value); setPage(1); }}><option value="">All categories</option>{categories.map((item) => <option key={item._id} value={item._id}>{item.name}</option>)}</select><select aria-label="Filter by host" value={host} onChange={(e) => { setHost(e.target.value); setPage(1); }}><option value="">All hosts</option>{hosts.map((item) => <option key={item._id} value={item._id}>{item.userName} ({item.email})</option>)}</select></div>
     {query.isError && <ErrorState error={query.error} onRetry={query.refetch}/>}{moderation.isError && <div className="inline-alert" role="alert">{getErrorMessage(moderation.error)}</div>}
     {query.isPending ? <LoadingPanel height={360}/> : <section className="panel"><div className="panel-heading"><div><h2>Property listings <span className="count-chip">{query.data?.pagination?.total ?? rows.length}</span></h2><p>Click a column title to sort. Changes are saved to the platform.</p></div></div><DataTable rows={rows} columns={columns} canSelect={(row) => ["draft", "pending"].includes(row.status)} onSelectionChange={setSelected} toolbar={selected.length > 0 && <button className="button button-primary" onClick={async () => { await Promise.all(selected.map((id) => act(id, "approved"))); setSelected([]); }}><Check size={14}/> Approve selected ({selected.length})</button>} emptyTitle="No properties in this view" emptyDetail="New property submissions will show up here."/><Pagination page={page} totalPages={query.data?.pagination?.totalPages || 1} onChange={setPage}/></section>}
     <Dialog open={Boolean(rejecting)} onOpenChange={(open) => { if (!open) setRejecting(null); }}><DialogContent aria-describedby="reject-description"><div className="modal-icon red"><X size={18}/></div><DialogTitle className="modal-title">Reject listing</DialogTitle><DialogDescription id="reject-description" className="modal-description">Tell the host why “{rejecting?.title}” needs changes.</DialogDescription><Formik initialValues={{ reason: "" }} validate={validateRejection} onSubmit={(values) => act(rejecting._id, "rejected", values.reason)}><Form className="form-stack"><label htmlFor="rejection-reason">Reason</label><Field as="textarea" id="rejection-reason" name="reason" rows="4" maxLength="500" placeholder="Share clear, actionable feedback"/><ErrorMessage name="reason" component="span" className="field-error"/><div className="modal-actions"><button type="button" className="button button-quiet" onClick={() => setRejecting(null)}>Cancel</button><button type="submit" className="button button-danger" disabled={moderation.isPending}>{moderation.isPending ? "Saving…" : "Confirm rejection"}</button></div></Form></Formik></DialogContent></Dialog>

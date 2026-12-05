@@ -26,6 +26,7 @@ const reviewSchema = new mongoose.Schema(
       min: 1,
       max: 5,
     },
+    title: { type: String, trim: true, maxlength: 120, default: "" },
     comment: {
       type: String,
       required: true,
@@ -55,6 +56,7 @@ const reviewSchema = new mongoose.Schema(
 
 reviewSchema.index({ booking: 1, guest: 1 }, { unique: true });
 reviewSchema.index({ property: 1, visibility: 1, createdAt: -1 });
+reviewSchema.index({ visibility: 1, createdAt: -1, property: 1 });
 
 const Review = mongoose.model("Review", reviewSchema);
 

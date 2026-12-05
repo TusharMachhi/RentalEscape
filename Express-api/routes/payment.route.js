@@ -6,6 +6,7 @@ import { validateZod } from "../utils/validations/zodValidation.js";
 import {
   createPaymentOrderSchema,
   paymentListSchema,
+  adminPaymentListSchema,
   verifyPaymentSchema,
 } from "../utils/validations/schemas/payment/paymentSchema.js";
 import {
@@ -44,7 +45,7 @@ router.get(
   "/admin",
   auth,
   roleAuth("admin"),
-  validateZod(paymentListSchema),
+  validateZod(adminPaymentListSchema),
   asyncHandler(getAllPayments),
 );
 

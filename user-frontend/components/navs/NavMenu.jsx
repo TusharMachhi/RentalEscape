@@ -4,14 +4,13 @@ import { Bell, Heart } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "../ui/button";
-import { useCurrentUser } from "@/hooks/useCurrentUser.js";
-import { getHostEntry } from "@/lib/hostEntry.mjs";
+import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser.js";
+import { getHostEntry } from "@/features/host/utils/hostEntry.mjs";
 
 const NavMenu = () => {
   const router = useRouter();
   const { data: user } = useCurrentUser();
   const hostEntry = getHostEntry(user);
-  const hostUrl = process.env.NEXT_PUBLIC_HOST_FRONTEND_URL || "http://localhost:5174";
 
   const hostAction = () => {
     if (hostEntry.destination === "login") {
@@ -25,10 +24,22 @@ const NavMenu = () => {
 
   return (
     <div className="flex items-center space-x-3 justify-end mr-4 md:mr-0 md:space-x-6">
-      {hostEntry.destination === "dashboard"
-        ? <Button asChild className="cursor-pointer px-2 text-xs md:px-3 md:text-sm"><a href={`${hostUrl}/dashboard`}>{hostEntry.label}</a></Button>
-        : <Button className="cursor-pointer px-2 text-xs md:px-3 md:text-sm" onClick={hostAction}>{hostEntry.label}</Button>}
-      <Link href="favourite">
+      {hostEntry.destination === "dashboard" ? (
+        <Button
+          asChild
+          className="cursor-pointer px-2 text-xs md:px-3 md:text-sm"
+        >
+          <Link href="/host/dashboard">{hostEntry.label}</Link>
+        </Button>
+      ) : (
+        <Button
+          className="cursor-pointer px-2 text-xs md:px-3 md:text-sm"
+          onClick={hostAction}
+        >
+          {hostEntry.label}
+        </Button>
+      )}
+      <Link href="/favorites" aria-label="Favorites">
         <Heart className="cursor-pointer h-5 w-5" color="#635e5e" />
       </Link>
       <Link href="notification">

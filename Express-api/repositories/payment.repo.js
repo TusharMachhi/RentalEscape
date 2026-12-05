@@ -18,8 +18,8 @@ export const paymentRepo = {
       .limit(limit)
       .populate("booking", "property checkIn checkOut status pricing")
       .lean(),
-  findAll: ({ skip = 0, limit = 20 } = {}) =>
-    Payment.find()
+  findAll: ({ skip = 0, limit = 20, filter = {} } = {}) =>
+    Payment.find(filter)
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit)

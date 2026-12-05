@@ -164,6 +164,7 @@ bookingSchema.index({
   guest: 1,
   createdAt: -1,
 });
+bookingSchema.index({ host: 1, createdAt: -1, status: 1 });
 
 const Booking = mongoose.model("Booking", bookingSchema);
 

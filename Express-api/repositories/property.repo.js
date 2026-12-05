@@ -37,6 +37,9 @@ export const propertyRepo = {
     update,
     { new: true, runValidators: true },
   ),
+  updateAdminListingStatus: (id, currentStatus, status) => PropertyModel.findOneAndUpdate(
+    { _id: id, status: currentStatus }, { $set: { status } }, { new: true, runValidators: true },
+  ),
   deleteForHost: (id, host) => PropertyModel.findOneAndDelete({ _id: id, host }),
   getRandomProperty: async () => {
     const [property] = await PropertyModel.aggregate([

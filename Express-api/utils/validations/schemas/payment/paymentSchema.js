@@ -29,3 +29,8 @@ export const paymentListSchema = z.object({
   params: z.object({}),
   query: z.object(pagination),
 });
+
+export const adminPaymentListSchema = z.object({
+  body: z.object({}).optional(), params: z.object({}),
+  query: z.object({ ...pagination, status: z.enum(["created", "pending", "paid", "failed", "refunded", "partially_refunded"]).optional(), search: z.string().trim().max(100).optional(), from: z.string().date().optional(), to: z.string().date().optional() }).strict().refine((query) => !query.from || !query.to || query.from <= query.to, { message: "Start date must be before end date", path: ["from"] }),
+});

@@ -11,6 +11,7 @@ const VerifyEmailPage = lazy(() => import("../features/auth/VerifyEmailPage.jsx"
 const ChangePasswordPage = lazy(() => import("../features/auth/ChangePasswordPage.jsx"));
 const DashboardPage = lazy(() => import("../features/dashboard/DashboardPage.jsx"));
 const PropertiesPage = lazy(() => import("../features/properties/PropertiesPage.jsx"));
+const CategoriesPage = lazy(() => import("../features/categories/CategoriesPage.jsx"));
 const ReviewsPage = lazy(() => import("../features/reviews/ReviewsPage.jsx"));
 const TransactionsPage = lazy(() => import("../features/transactions/TransactionsPage.jsx"));
 const BookingsPage = lazy(() => import("../features/bookings/BookingsPage.jsx"));
@@ -18,6 +19,7 @@ const UsersPage = lazy(() => import("../features/users/UsersPage.jsx"));
 const HostsPage = lazy(() => import("../features/users/HostsPage.jsx"));
 const PayoutsPage = lazy(() => import("../features/payouts/PayoutsPage.jsx"));
 const ReportsPage = lazy(() => import("../features/reports/ReportsPage.jsx"));
+const ActivityPage = lazy(() => import("../features/reports/ActivityPage.jsx"));
 const SettingsPage = lazy(() => import("../features/settings/SettingsPage.jsx"));
 const ProfilePage = lazy(() => import("../features/profile/ProfilePage.jsx"));
 
@@ -36,11 +38,13 @@ export default function AppRoutes() {
       <Route path="users" element={<UsersPage/>}/>
       <Route path="hosts" element={<HostsPage/>}/>
       <Route path="properties" element={<PropertiesPage/>}/>
+      <Route path="categories" element={<CategoriesPage/>}/>
       <Route path="bookings" element={<BookingsPage/>}/>
       <Route path="reviews" element={<ReviewsPage/>}/>
       <Route path="payouts" element={<PayoutsPage/>}/>
       <Route path="transactions" element={<TransactionsPage/>}/>
       <Route path="reports" element={<ReportsPage/>}/>
+      <Route path="activity" element={<ActivityPage/>}/>
       <Route path="settings" element={<SettingsPage/>}/>
       <Route path="profile" element={<ProfilePage/>}/>
       <Route path="change-password" element={<ChangePasswordPage/>}/>

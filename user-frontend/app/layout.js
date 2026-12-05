@@ -1,5 +1,5 @@
 import Navbar from "../components/navs/Navbar";
-import SessionWatcher from "../components/auth/SessionWatcher";
+import SessionWatcher from "../features/auth/components/SessionWatcher";
 import Providers from "./providers";
 
 import { Nunito_Sans, Figtree } from "next/font/google";
@@ -32,9 +32,9 @@ const RootLayout = ({ children }) => {
       >
         <body className="">
           <Providers>
-          <SessionWatcher />
-          <Navbar />
-          <main>{children}</main>
+            <SessionWatcher />
+            <Navbar />
+            <main>{children}</main>
           </Providers>
         </body>
       </html>

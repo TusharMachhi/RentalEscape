@@ -89,3 +89,8 @@ export const loginUserSchema = z.object({
       .max(72, "Password cannot exceed 72 characters"),
   }),
 });
+
+const adminId = z.string().regex(/^[\da-f]{24}$/i, "Invalid id");
+export const adminUserListSchema = z.object({ body: z.object({}).optional(), params: z.object({}), query: z.object({ page: z.coerce.number().int().min(1).default(1), limit: z.coerce.number().int().min(1).max(100).default(20), search: z.string().trim().max(100).optional(), role: z.enum(["user", "host", "admin"]).optional(), active: z.enum(["true", "false"]).optional() }).strict() });
+export const adminUserIdSchema = z.object({ body: z.object({}).optional(), params: z.object({ id: adminId }), query: z.object({}) });
+export const adminUserUpdateSchema = z.object({ body: z.object({ active: z.boolean() }).strict(), params: z.object({ id: adminId }), query: z.object({}) });

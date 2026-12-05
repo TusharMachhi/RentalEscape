@@ -6,6 +6,8 @@ import { validateZod } from "../utils/validations/zodValidation.js";
 import {
   bookingIdSchema,
   bookingListSchema,
+  hostBookingListSchema,
+  adminBookingListSchema,
   createBookingSchema,
   updateBookingStatusSchema,
 } from "../utils/validations/schemas/booking/bookingSchema.js";
@@ -13,6 +15,7 @@ import {
   cancelBooking,
   createBooking,
   getBooking,
+  getAdminBookings,
   getHostBookings,
   getMyBookings,
   updateHostBooking,
@@ -28,6 +31,13 @@ router.post(
   asyncHandler(createBooking),
 );
 router.get(
+  "/admin",
+  auth,
+  roleAuth("admin"),
+  validateZod(adminBookingListSchema),
+  asyncHandler(getAdminBookings),
+);
+router.get(
   "/mine",
   auth,
   roleAuth("user", "host"),
@@ -38,7 +48,7 @@ router.get(
   "/host",
   auth,
   roleAuth("host"),
-  validateZod(bookingListSchema),
+  validateZod(hostBookingListSchema),
   asyncHandler(getHostBookings),
 );
 router.get(

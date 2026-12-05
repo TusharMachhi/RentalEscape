@@ -1,15 +1,16 @@
 import { categoryService } from "../services/category.service.js";
 
 import { ResponseApi } from "../utils/ResponseApi.js";
+import { ApiError } from "../utils/ErorrClassAPi.js";
 
 export const createCategory = async (req, res) => {
-  console.log("start controller category");
   const data = req?.validated?.body;
-  const catImage = req?.file.path;
+  if (!req.file) throw new ApiError(400, "A category image is required");
+  const catImage = req.file.path;
 
-  await categoryService.createCategory(data, catImage);
+  const category = await categoryService.createCategory(data, catImage);
 
-  res.status(201).json(new ResponseApi(201, "category created successfully"));
+  res.status(201).json(new ResponseApi(201, "category created successfully", category));
 };
 
 export const getCategory = async (req, res) => {
@@ -27,6 +28,11 @@ export const getAllCategories = async (req, res) => {
     .json(new ResponseApi(200, "fetch all category successfully", categories));
 };
 
+export const getAllAdminCategories = async (_req, res) => {
+  const categories = await categoryService.getAllAdminCategories();
+  res.status(200).json(new ResponseApi(200, "admin categories fetched", categories));
+};
+
 export const deleteCategory = async (req, res) => {
   const { id } = req.params;
   await categoryService.deleteCategory(id);
@@ -35,11 +41,9 @@ export const deleteCategory = async (req, res) => {
 };
 
 export const updateCategory = async (req, res) => {
-  console.log("updae controller", req.body);
   const { body, params } = req.validated;
-  console.log(body, params);
   const path = req.file?.path;
 
-  await categoryService.updateCategory({ id: params.id, path, data: body });
-  res.status(200).json(new ResponseApi(200, "category updated successfully"));
+  const category = await categoryService.updateCategory({ id: params.id, path, data: body });
+  res.status(200).json(new ResponseApi(200, "category updated successfully", category));
 };

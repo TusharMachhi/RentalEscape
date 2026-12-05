@@ -17,3 +17,7 @@ export const useModerateProperty = () => {
     onSettled: () => { client.invalidateQueries({ queryKey: propertyKeys.all }); client.invalidateQueries({ queryKey: ["admin-dashboard"] }); },
   });
 };
+export const useSetAdminListingStatus = () => {
+  const client = useQueryClient();
+  return useMutation({ mutationFn: ({ id, status }) => propertyApi.setListingStatus(id, status), onSettled: () => { client.invalidateQueries({ queryKey: propertyKeys.all }); client.invalidateQueries({ queryKey: ["admin-dashboard"] }); } });
+};

@@ -36,6 +36,12 @@ export const bookingRepo = {
 
   findById: (id) => Booking.findById(id),
 
+  findReviewableForGuest: (property, guest, now = new Date()) =>
+    Booking.find({ property, guest, status: "completed", checkOut: { $lte: now } })
+      .select("_id property guest status checkOut")
+      .sort({ checkOut: -1 })
+      .lean(),
+
   findForGuest: (guest, options = {}) =>
     Booking.find({ guest })
       .sort({ createdAt: -1 })
@@ -45,7 +51,7 @@ export const bookingRepo = {
       .lean(),
 
   findForHost: (host, options = {}) =>
-    Booking.find({ host, ...(options.status ? { status: options.status } : {}), ...(options.period === "upcoming" ? { checkOut: { $gte: new Date() } } : options.period === "past" ? { checkOut: { $lt: new Date() } } : {}) })
+    Booking.find({ host, ...(options.filter || {}) })
       .sort({ createdAt: -1 })
       .skip(options.skip ?? 0)
       .limit(options.limit ?? 20)
@@ -60,6 +66,12 @@ export const bookingRepo = {
       .populate("property", "title")
       .populate("guest", "userName")
       .lean(),
+
+  findAdmin: ({ filter, skip, limit }) => Booking.find(filter).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(limit)
+    .populate("property", "title city country thumbnail")
+    .populate("guest", "userName email")
+    .populate("host", "userName email")
+    .lean(),
 
   count: (filter = {}) => Booking.countDocuments(filter),
 

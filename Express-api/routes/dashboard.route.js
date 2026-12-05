@@ -8,6 +8,7 @@ import {
   dashboardListSchema,
   dashboardRangeSchema,
   dashboardRevenueSchema,
+  adminActivitySchema,
 } from "../utils/validations/schemas/dashboardSchema.js";
 import * as controller from "../controllers/dashboard.controller.js";
 
@@ -34,6 +35,7 @@ admin.get(
   asyncHandler(controller.adminUsers),
 );
 admin.get("/properties", asyncHandler(controller.adminProperties));
+admin.get("/activity", validateZod(adminActivitySchema), asyncHandler(controller.adminActivity));
 admin.get(
   "/operations",
   validateZod(dashboardRangeSchema),
