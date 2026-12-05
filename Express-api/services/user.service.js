@@ -2,7 +2,10 @@ import jwt from "jsonwebtoken";
 import { userRepo } from "../repositories/user.repo.js";
 import { ApiError } from "../utils/ErorrClassAPi.js";
 import { genAccessAndRefreshToken } from "../utils/genRefAndAcessToken.js";
-import { uploadToCloudinary, deleteFromCloudinary } from "../utils/middleware/cloudinary.js";
+import {
+  uploadToCloudinary,
+  deleteFromCloudinary,
+} from "../utils/middleware/cloudinary.js";
 import { hashAuthToken, safeTokenHashEqual } from "../utils/authTokens.js";
 import { authService } from "./auth.service.js";
 import Booking from "../models/booking.model.js";
@@ -24,7 +27,8 @@ export const userServices = {
   loginUser: async (data) => {
     const user = await userRepo.findByEmail(data.email, "+password");
 
-    if (!user || !user.active || !(await user.isCorrectPassword(data.password))) throw new ApiError(401, "Invalid email or password");
+    if (!user || !user.active || !(await user.isCorrectPassword(data.password)))
+      throw new ApiError(401, "Invalid email or password");
     const { accessToken, refreshToken } = await genAccessAndRefreshToken(
       user._id,
       user.role,
@@ -49,17 +53,36 @@ export const userServices = {
     }
 
     let decoded;
-    try { decoded = jwt.verify(refreshToken, process.env.REFRESHTOKEN_SECRET); }
-    catch { throw new ApiError(401, "Invalid or expired refresh token"); }
+    try {
+      decoded = jwt.verify(refreshToken, process.env.REFRESHTOKEN_SECRET);
+    } catch {
+      throw new ApiError(401, "Invalid or expired refresh token");
+    }
 
-    const user = await userRepo.findById(decoded?.userId, "+refreshToken +refreshTokenHash");
+    const user = await userRepo.findById(
+      decoded?.userId,
+      "+refreshToken +refreshTokenHash",
+    );
 
-    if (!user || !user.active || decoded.role !== user.role || (decoded.sessionVersion || 0) !== (user.sessionVersion || 0)) throw new ApiError(401, "Invalid or expired refresh token");
-    const legacyMatches = user.refreshToken && user.refreshToken === refreshToken;
+    if (
+      !user ||
+      !user.active ||
+      decoded.role !== user.role ||
+      (decoded.sessionVersion || 0) !== (user.sessionVersion || 0)
+    )
+      throw new ApiError(401, "Invalid or expired refresh token");
+    const legacyMatches =
+      user.refreshToken && user.refreshToken === refreshToken;
     const hashMatches = safeTokenHashEqual(refreshToken, user.refreshTokenHash);
-    if (!legacyMatches && !hashMatches) throw new ApiError(401, "Invalid or expired refresh token");
+    if (!legacyMatches && !hashMatches)
+      throw new ApiError(401, "Invalid or expired refresh token");
     const sessionVersion = (user.sessionVersion || 0) + 1;
-    const claims = { userId: user._id.toString(), role: user.role, roles: user.roles?.length ? user.roles : [user.role || "user"], sessionVersion };
+    const claims = {
+      userId: user._id.toString(),
+      role: user.role,
+      roles: user.roles?.length ? user.roles : [user.role || "user"],
+      sessionVersion,
+    };
     const accessToken = user.generateAccessToken(claims);
     const nextRefreshToken = user.generateRefreshToken(claims);
     const rotated = await userRepo.rotateRefreshToken(
@@ -69,17 +92,23 @@ export const userServices = {
       hashAuthToken(nextRefreshToken),
       sessionVersion,
     );
-    if (!rotated) throw new ApiError(401, "Refresh token has already been used");
+    if (!rotated)
+      throw new ApiError(401, "Refresh token has already been used");
     return { accessToken, refreshToken: nextRefreshToken };
   },
   getAllUser: async (data) => {
     const filter = {};
-    if (data.role === "host" || data.role === "admin") filter.$or = [{ role: data.role }, { roles: data.role }];
+    if (data.role === "host" || data.role === "admin")
+      filter.$or = [{ role: data.role }, { roles: data.role }];
     else if (data.role) filter.role = data.role;
     if (data.active !== undefined) filter.active = data.active === "true";
     if (data.search) {
       const escaped = data.search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const matches = { $or: ["userName", "email", "phone"].map((field) => ({ [field]: { $regex: escaped, $options: "i" } })) };
+      const matches = {
+        $or: ["userName", "email", "phone"].map((field) => ({
+          [field]: { $regex: escaped, $options: "i" },
+        })),
+      };
       filter.$and = [...(filter.$and || []), matches];
     }
     const skip = (data.page - 1) * data.limit;
@@ -87,7 +116,15 @@ export const userServices = {
       userRepo.findAdminUsers({ filter, skip, limit: data.limit }),
       userRepo.countAdminUsers(filter),
     ]);
-    return { users, pagination: { page: data.page, limit: data.limit, total, totalPages: Math.ceil(total / data.limit) } };
+    return {
+      users,
+      pagination: {
+        page: data.page,
+        limit: data.limit,
+        total,
+        totalPages: Math.ceil(total / data.limit),
+      },
+    };
     //   let queryObj = { ...data };
     //   console.log(queryObj);
 
@@ -156,21 +193,39 @@ export const userServices = {
     const user = await userRepo.findAdminUserById(id);
     if (!user) throw new ApiError(404, "user not found");
     const [properties, bookings] = await Promise.all([
-      Property.find({ host: id }).sort({ createdAt: -1 }).limit(20).select("title status city country thumbnail createdAt").lean(),
-      Booking.find({ $or: [{ guest: id }, { host: id }] }).sort({ createdAt: -1 }).limit(20)
-        .select("property guest host status checkIn checkOut pricing.totalAmount pricing.currency createdAt")
-        .populate("property", "title city country").lean(),
+      Property.find({ host: id })
+        .sort({ createdAt: -1 })
+        .limit(20)
+        .select("title status city country thumbnail createdAt")
+        .lean(),
+      Booking.find({ $or: [{ guest: id }, { host: id }] })
+        .sort({ createdAt: -1 })
+        .limit(20)
+        .select(
+          "property guest host status checkIn checkOut pricing.totalAmount pricing.currency createdAt",
+        )
+        .populate("property", "title city country")
+        .lean(),
     ]);
     return { ...user, properties, bookings };
   },
   updateAdminUser: async (id, active, currentAdminId) => {
     const user = await userRepo.findById(id);
     if (!user) throw new ApiError(404, "user not found");
-    if (user.role === "admin" || user.roles?.includes("admin")) throw new ApiError(409, "Admin accounts cannot be changed through user management");
-    if (!active && id === currentAdminId) throw new ApiError(409, "You cannot deactivate your own account");
+    if (user.role === "admin" || user.roles?.includes("admin"))
+      throw new ApiError(
+        409,
+        "Admin accounts cannot be changed through user management",
+      );
+    if (!active && id === currentAdminId)
+      throw new ApiError(409, "You cannot deactivate your own account");
     const updates = active
       ? { $set: { active: true } }
-      : { $set: { active: false }, $unset: { refreshToken: 1, refreshTokenHash: 1 }, $inc: { sessionVersion: 1 } };
+      : {
+          $set: { active: false },
+          $unset: { refreshToken: 1, refreshTokenHash: 1 },
+          $inc: { sessionVersion: 1 },
+        };
     return userRepo.updateAdminUser(id, updates);
   },
   updateProfile: async (userId, data) => {
@@ -199,7 +254,8 @@ export const userServices = {
 
     try {
       await userRepo.updateById(userId, data);
-      if (current.profile?.publicId) await deleteFromCloudinary(current.profile.publicId).catch(() => {});
+      if (current.profile?.publicId)
+        await deleteFromCloudinary(current.profile.publicId).catch(() => {});
     } catch (error) {
       await deleteFromCloudinary(public_id).catch(() => {});
       throw error;
@@ -210,7 +266,8 @@ export const userServices = {
     const current = await userRepo.findById(userId);
     if (!current) throw new ApiError(404, "user not found");
     const updated = await userRepo.clearProfileAvatar(userId);
-    if (current.profile?.publicId) await deleteFromCloudinary(current.profile.publicId).catch(() => {});
+    if (current.profile?.publicId)
+      await deleteFromCloudinary(current.profile.publicId).catch(() => {});
     return updated;
   },
 

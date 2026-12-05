@@ -14,11 +14,15 @@ const paginationFor = (page, limit, total) => ({
 
 export const favoriteService = {
   add: async (userId, propertyId) => {
-    const property = await propertyRepo.findOne({
-      _id: propertyId,
-      status: "approved",
-    }).select("_id").lean();
-    if (!property) throw new ApiError(404, "Property is not available to favorite");
+    const property = await propertyRepo
+      .findOne({
+        _id: propertyId,
+        status: "approved",
+      })
+      .select("_id")
+      .lean();
+    if (!property)
+      throw new ApiError(404, "Property is not available to favorite");
     try {
       await favoriteRepo.add(userId, propertyId);
     } catch (error) {
@@ -38,7 +42,10 @@ export const favoriteService = {
       limit,
     });
     const ratings = await reviewRepo.getRatingSummaries(items);
-    const ratedItems = items.map((property) => ({ ...property, rating: ratings.get(property._id.toString()) || { average: 0, count: 0 } }));
+    const ratedItems = items.map((property) => ({
+      ...property,
+      rating: ratings.get(property._id.toString()) || { average: 0, count: 0 },
+    }));
     return { items: ratedItems, pagination: paginationFor(page, limit, total) };
   },
 };

@@ -6,8 +6,10 @@ import { paymentRepo } from "../repositories/payment.repo.js";
 import User from "../models/user.model.js";
 
 const razorpayClient = () => {
-  const { RAZORPAY_KEY_ID: key_id, RAZORPAY_KEY_SECRET: key_secret } = process.env;
-  if (!key_id || !key_secret) throw new ApiError(503, "Razorpay payments are not configured");
+  const { RAZORPAY_KEY_ID: key_id, RAZORPAY_KEY_SECRET: key_secret } =
+    process.env;
+  if (!key_id || !key_secret)
+    throw new ApiError(503, "Razorpay payments are not configured");
   return new Razorpay({ key_id, key_secret });
 };
 
@@ -20,12 +22,15 @@ export const verifyHmac = (value, signature, secret) => {
   } catch {
     return false;
   }
-  return expected.length === supplied.length && timingSafeEqual(expected, supplied);
+  return (
+    expected.length === supplied.length && timingSafeEqual(expected, supplied)
+  );
 };
 
 const providerCall = async (callback) => {
-  try { return await callback(razorpayClient()); }
-  catch (error) {
+  try {
+    return await callback(razorpayClient());
+  } catch (error) {
     if (error instanceof ApiError) throw error;
     throw new ApiError(502, "Payment provider request failed");
   }
@@ -41,9 +46,12 @@ const paginationFor = (page, limit, total) => ({
 });
 
 const refundLatePayment = async (providerPaymentId, payment) => {
-  const refund = await providerCall((razorpay) => razorpay.payments.refund(providerPaymentId, {
-    amount: Math.round(payment.amount * 100), notes: { reason: "booking_hold_expired" },
-  }));
+  const refund = await providerCall((razorpay) =>
+    razorpay.payments.refund(providerPaymentId, {
+      amount: Math.round(payment.amount * 100),
+      notes: { reason: "booking_hold_expired" },
+    }),
+  );
   await paymentRepo.updateByOrderId(payment.providerOrderId, {
     providerPaymentId,
     status: "refunded",
@@ -59,15 +67,43 @@ const confirmCapturedPayment = async (payment, providerPaymentId) => {
   const booking = await bookingRepo.findById(payment.booking);
   if (!booking) throw new ApiError(404, "Payment booking not found");
   const now = new Date();
-  if (payment.status === "paid" && booking.status === "confirmed" && payment.providerPaymentId === providerPaymentId) return payment;
-  if (booking.status === "confirmed" && booking.razorpayOrderId === payment.providerOrderId && booking.razorpayPaymentId === providerPaymentId) {
-    return paymentRepo.updateByOrderId(payment.providerOrderId, { providerPaymentId, status: "paid", paidAt: booking.confirmedAt || now, failureReason: null });
+  if (
+    payment.status === "paid" &&
+    booking.status === "confirmed" &&
+    payment.providerPaymentId === providerPaymentId
+  )
+    return payment;
+  if (
+    booking.status === "confirmed" &&
+    booking.razorpayOrderId === payment.providerOrderId &&
+    booking.razorpayPaymentId === providerPaymentId
+  ) {
+    return paymentRepo.updateByOrderId(payment.providerOrderId, {
+      providerPaymentId,
+      status: "paid",
+      paidAt: booking.confirmedAt || now,
+      failureReason: null,
+    });
   }
-  const confirmed = await bookingRepo.confirmPending(booking._id, payment.providerOrderId, providerPaymentId, now);
+  const confirmed = await bookingRepo.confirmPending(
+    booking._id,
+    payment.providerOrderId,
+    providerPaymentId,
+    now,
+  );
   if (!confirmed) {
     const latestBooking = await bookingRepo.findById(booking._id);
-    if (latestBooking?.status === "confirmed" && latestBooking.razorpayOrderId === payment.providerOrderId && latestBooking.razorpayPaymentId === providerPaymentId) {
-      return paymentRepo.updateByOrderId(payment.providerOrderId, { providerPaymentId, status: "paid", paidAt: latestBooking.confirmedAt || now, failureReason: null });
+    if (
+      latestBooking?.status === "confirmed" &&
+      latestBooking.razorpayOrderId === payment.providerOrderId &&
+      latestBooking.razorpayPaymentId === providerPaymentId
+    ) {
+      return paymentRepo.updateByOrderId(payment.providerOrderId, {
+        providerPaymentId,
+        status: "paid",
+        paidAt: latestBooking.confirmedAt || now,
+        failureReason: null,
+      });
     }
     await refundLatePayment(providerPaymentId, payment);
     if (booking.status === "pending") {
@@ -75,7 +111,10 @@ const confirmCapturedPayment = async (payment, providerPaymentId) => {
         holdExpiresAt: null,
       });
     }
-    throw new ApiError(409, "Booking hold expired; captured payment was refunded");
+    throw new ApiError(
+      409,
+      "Booking hold expired; captured payment was refunded",
+    );
   }
   return paymentRepo.updateByOrderId(payment.providerOrderId, {
     providerPaymentId,
@@ -94,12 +133,19 @@ export const paymentService = {
     }
     if (
       booking.status !== "pending" ||
-      (!booking.holdExpiresAt || booking.holdExpiresAt <= new Date())
+      !booking.holdExpiresAt ||
+      booking.holdExpiresAt <= new Date()
     ) {
-      throw new ApiError(409, "Booking payment hold has expired or is not payable");
+      throw new ApiError(
+        409,
+        "Booking payment hold has expired or is not payable",
+      );
     }
     if (booking.pricing.currency !== "INR") {
-      throw new ApiError(400, "Razorpay checkout currently supports INR bookings only");
+      throw new ApiError(
+        400,
+        "Razorpay checkout currently supports INR bookings only",
+      );
     }
 
     const amount = Math.round(booking.pricing.totalAmount * 100);
@@ -107,15 +153,28 @@ export const paymentService = {
       throw new ApiError(400, "Booking total is not a valid payment amount");
     }
     const latestPayment = await paymentRepo.findLatestForBooking(booking._id);
-    if (latestPayment && ["created", "pending"].includes(latestPayment.status)) {
-      return { payment: latestPayment, checkout: { keyId: process.env.RAZORPAY_KEY_ID, orderId: latestPayment.providerOrderId, amount, currency: latestPayment.currency } };
+    if (
+      latestPayment &&
+      ["created", "pending"].includes(latestPayment.status)
+    ) {
+      return {
+        payment: latestPayment,
+        checkout: {
+          keyId: process.env.RAZORPAY_KEY_ID,
+          orderId: latestPayment.providerOrderId,
+          amount,
+          currency: latestPayment.currency,
+        },
+      };
     }
-    const order = await providerCall((razorpay) => razorpay.orders.create({
-      amount,
-      currency: "INR",
-      receipt: booking._id.toString(),
-      notes: { bookingId: booking._id.toString(), guestId: userId },
-    }));
+    const order = await providerCall((razorpay) =>
+      razorpay.orders.create({
+        amount,
+        currency: "INR",
+        receipt: booking._id.toString(),
+        notes: { bookingId: booking._id.toString(), guestId: userId },
+      }),
+    );
     await bookingRepo.attachRazorpayOrder(booking._id, order.id);
     const payment = await paymentRepo.create({
       booking: booking._id,
@@ -145,7 +204,8 @@ export const paymentService = {
       throw new ApiError(403, "You cannot verify this payment");
     }
     const keySecret = process.env.RAZORPAY_KEY_SECRET;
-    if (!keySecret) throw new ApiError(503, "Razorpay payments are not configured");
+    if (!keySecret)
+      throw new ApiError(503, "Razorpay payments are not configured");
     const signedData = `${data.providerOrderId}|${data.providerPaymentId}`;
     if (!verifyHmac(signedData, data.providerSignature, keySecret)) {
       throw new ApiError(400, "Payment signature is invalid");
@@ -157,12 +217,20 @@ export const paymentService = {
       const booking = await bookingRepo.findById(payment.booking);
       if (booking?.status === "confirmed") return payment;
     }
-    const providerPayment = await providerCall((razorpay) => razorpay.payments.fetch(data.providerPaymentId));
+    const providerPayment = await providerCall((razorpay) =>
+      razorpay.payments.fetch(data.providerPaymentId),
+    );
     const booking = await bookingRepo.findById(payment.booking);
-    if (!booking || providerPayment.order_id !== data.providerOrderId || providerPayment.amount !== Math.round(payment.amount * 100) || providerPayment.currency !== payment.currency) {
+    if (
+      !booking ||
+      providerPayment.order_id !== data.providerOrderId ||
+      providerPayment.amount !== Math.round(payment.amount * 100) ||
+      providerPayment.currency !== payment.currency
+    ) {
       throw new ApiError(400, "Payment does not match the booking order");
     }
-    if (providerPayment.status !== "captured") throw new ApiError(409, "Payment has not been captured yet");
+    if (providerPayment.status !== "captured")
+      throw new ApiError(409, "Payment has not been captured yet");
     return confirmCapturedPayment(payment, data.providerPaymentId);
   },
 
@@ -179,21 +247,29 @@ export const paymentService = {
     }
     const payment = await paymentRepo.findByOrderId(entity.order_id);
     if (!payment) return { received: true, ignored: true };
-    if (eventId && payment.webhookEventIds?.includes(eventId)) return { received: true, duplicate: true };
+    if (eventId && payment.webhookEventIds?.includes(eventId))
+      return { received: true, duplicate: true };
 
     const webhookEvent = event || payload.event;
     if (webhookEvent === "payment.captured") {
-      if (entity.status === "captured" && entity.amount === Math.round(payment.amount * 100) && entity.currency === payment.currency && payment.status !== "paid") {
+      if (
+        entity.status === "captured" &&
+        entity.amount === Math.round(payment.amount * 100) &&
+        entity.currency === payment.currency &&
+        payment.status !== "paid"
+      ) {
         await confirmCapturedPayment(payment, entity.id);
       }
     } else if (webhookEvent === "payment.failed") {
-      if (payment.status !== "paid") await paymentRepo.markFailedUnlessPaid(payment.providerOrderId, {
-        providerPaymentId: entity.id,
-        status: "failed",
-        failureReason: entity.error_description || "Payment failed",
-      });
+      if (payment.status !== "paid")
+        await paymentRepo.markFailedUnlessPaid(payment.providerOrderId, {
+          providerPaymentId: entity.id,
+          status: "failed",
+          failureReason: entity.error_description || "Payment failed",
+        });
     }
-    if (eventId) await paymentRepo.addWebhookEvent(payment.providerOrderId, eventId);
+    if (eventId)
+      await paymentRepo.addWebhookEvent(payment.providerOrderId, eventId);
     return { received: true };
   },
 
@@ -211,12 +287,24 @@ export const paymentService = {
     if (from || to) {
       const until = to ? new Date(`${to}T00:00:00.000Z`) : null;
       if (until) until.setUTCDate(until.getUTCDate() + 1);
-      filter.createdAt = { ...(from ? { $gte: new Date(`${from}T00:00:00.000Z`) } : {}), ...(until ? { $lt: until } : {}) };
+      filter.createdAt = {
+        ...(from ? { $gte: new Date(`${from}T00:00:00.000Z`) } : {}),
+        ...(until ? { $lt: until } : {}),
+      };
     }
     if (search) {
       const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const users = await User.find({ $or: ["userName", "email"].map((field) => ({ [field]: { $regex: escaped, $options: "i" } })) }).select("_id").limit(500).lean();
-      filter.$or = ["providerOrderId", "providerPaymentId"].map((field) => ({ [field]: { $regex: escaped, $options: "i" } }));
+      const users = await User.find({
+        $or: ["userName", "email"].map((field) => ({
+          [field]: { $regex: escaped, $options: "i" },
+        })),
+      })
+        .select("_id")
+        .limit(500)
+        .lean();
+      filter.$or = ["providerOrderId", "providerPaymentId"].map((field) => ({
+        [field]: { $regex: escaped, $options: "i" },
+      }));
       filter.$or.push({ user: { $in: users.map((user) => user._id) } });
     }
     const [payments, total] = await Promise.all([
