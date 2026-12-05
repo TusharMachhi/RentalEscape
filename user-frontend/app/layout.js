@@ -5,7 +5,6 @@ import Providers from "./providers";
 import { Nunito_Sans, Figtree } from "next/font/google";
 
 import "./globals.css";
-import "maplibre-gl/dist/maplibre-gl.css";
 
 export const metadata = {
   title: "Escape rental / Home",

@@ -3,9 +3,10 @@ import { asyncHandler } from "../asyncHandler.js";
 import { ApiError } from "../ErorrClassAPi.js";
 import jwt from "jsonwebtoken";
 import { assertCsrfRequest } from "./csrfProtection.js";
-import { setCsrfCookie } from "../authCookies.js";
+import { getAuthCookieNames, setCsrfCookie } from "../authCookies.js";
 export const auth = asyncHandler(async (req, res, next) => {
-  const token = req.cookies?.accessToken;
+  const cookieNames = getAuthCookieNames(req);
+  const token = req.cookies?.[cookieNames.access];
   if (!token) {
     throw new ApiError(401, "invalid token");
   }
@@ -26,7 +27,7 @@ export const auth = asyncHandler(async (req, res, next) => {
   }
 
   if (["POST", "PATCH", "PUT", "DELETE"].includes(req.method)) assertCsrfRequest(req);
-  else if (!req.cookies?.csrfToken) setCsrfCookie(res);
+  else if (!req.cookies?.[cookieNames.csrf]) setCsrfCookie(res, req);
 
   // `roles` may contain secondary permissions, while `role` remains the
   // account's primary role. Keep both so an incomplete legacy roles array

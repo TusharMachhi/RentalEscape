@@ -9,10 +9,6 @@ const priceLabel = (value) => `₹${Number(value || 0).toLocaleString("en-IN")}`
 
 export default function SearchPropertyCard({
   property,
-  active,
-  onMouseEnter,
-  onMouseLeave,
-  cardRef,
 }) {
   const title = property.title || "Property";
   const subtitle = [property.category?.name, property.city]
@@ -29,20 +25,17 @@ export default function SearchPropertyCard({
     .join(" · ");
   return (
     <article
-      ref={cardRef}
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
-      className={`relative min-w-0 rounded-xl ${active ? "ring-2 ring-[#DA1249] ring-offset-2" : ""}`}
+      className="relative min-w-0 rounded-xl"
     >
       <Link href={`/property/${property._id}`} className="group block">
-        <div className="relative aspect-square overflow-hidden rounded-2xl bg-gray-100">
+        <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-gray-100">
           {property.thumbnail?.secureUrl ? (
             <Image
               src={property.thumbnail.secureUrl}
               alt={title}
               fill
               unoptimized
-              sizes="(max-width: 640px) 90vw, (max-width: 1280px) 45vw, 30vw"
+              sizes="(max-width: 768px) 50vw, (max-width: 1280px) 33vw, (max-width: 1536px) 25vw, 17vw"
               className="object-cover transition-transform duration-300 group-hover:scale-105"
             />
           ) : (
@@ -51,19 +44,19 @@ export default function SearchPropertyCard({
             </span>
           )}
         </div>
-        <div className="mt-2 flex items-start justify-between gap-2">
+        <div className="mt-1.5 flex items-start justify-between gap-1.5">
           <div className="min-w-0">
-            <p className="line-clamp-1 text-sm font-semibold">
+            <p className="line-clamp-1 text-xs font-semibold sm:text-sm">
               {subtitle || title}
             </p>
-            <h2 className="line-clamp-1 text-sm text-gray-600">{title}</h2>
+            <h2 className="line-clamp-1 text-xs text-gray-600">{title}</h2>
           </div>
           <PropertyRating rating={property.rating} className="text-sm" />
         </div>
         {facts && (
-          <p className="mt-0.5 line-clamp-1 text-sm text-gray-600">{facts}</p>
+          <p className="mt-0.5 line-clamp-1 text-[11px] text-gray-600">{facts}</p>
         )}
-        <p className="mt-1 text-sm">
+        <p className="mt-1 text-xs">
           <strong>{priceLabel(property.pricing?.pricePerNight)}</strong> per
           night
         </p>

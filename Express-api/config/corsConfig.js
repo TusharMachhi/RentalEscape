@@ -31,6 +31,7 @@ export const configureCors = () => {
       "Content-Type",
       "Authorization",
       "X-CSRF-Token",
+      "X-Client-App",
       "Accept-Version",
     ],
     exposedHeaders: [],

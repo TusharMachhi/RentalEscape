@@ -21,14 +21,14 @@ import {
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
 import {
-  useCurrentUser,
+  useHydratedCurrentUser,
 } from "@/features/auth/hooks/useCurrentUser.js";
 import { clearAuthenticatedCache } from "@/features/auth/utils/clearAuthenticatedCache";
 
 const Menu = () => {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { data: user } = useCurrentUser();
+  const { data: user } = useHydratedCurrentUser();
 
   const logout = async () => {
     await authService.logout().catch(() => {});

@@ -1,18 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import {
-  List,
-  Map as MapIcon,
-  SlidersHorizontal,
-} from "lucide-react";
+import { SlidersHorizontal } from "lucide-react";
 import {
   normalizeSearchParams,
   updateSearchQuery,
 } from "@/features/search/utils/propertySearchParams.mjs";
 import { usePropertySearch } from "@/features/properties/hooks/usePropertySearch";
-import PropertySearchMap from "@/features/properties/components/PropertySearchMap";
 import { usePropertyCategories } from "@/features/categories/hooks/usePropertyCategories";
 import SearchFilters from "@/features/properties/components/SearchFilters";
 import SearchPropertyCard from "@/features/properties/components/SearchPropertyCard";
@@ -30,17 +25,7 @@ export default function PropertySearchResults() {
   const properties = data?.properties || [];
   const pagination = data?.pagination;
   const { data: categories = [] } = usePropertyCategories();
-  const [mode, setMode] = useState("list");
-  const [activeId, setActiveId] = useState(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const cards = useRef(new Map());
-  const boundsTimer = useRef(null);
-  useEffect(
-    () => () => {
-      clearTimeout(boundsTimer.current);
-    },
-    [],
-  );
   const update = (changes) => {
     const current =
       typeof window === "undefined" ? paramsString : window.location.search;
@@ -61,26 +46,6 @@ export default function PropertySearchResults() {
     filters.allowsPets === "true" ? "pets" : null,
     filters.instantBooking === "true" ? "instant" : null,
   ].filter(Boolean).length;
-  const handleBounds = (value) => {
-    clearTimeout(boundsTimer.current);
-    boundsTimer.current = setTimeout(() => {
-      const [west, south, east, north] = value.split(",").map(Number);
-      if (
-        [west, south, east, north].every(Number.isFinite) &&
-        east - west < 360 &&
-        north - south < 170
-      )
-        update({ bbox: value });
-    }, 550);
-  };
-
-  useEffect(() => {
-    if (activeId)
-      cards.current
-        .get(activeId)
-        ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }, [activeId]);
-
   return (
     <section className="mx-auto max-w-[1600px] px-4 pb-10 pt-4 md:px-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -97,7 +62,7 @@ export default function PropertySearchResults() {
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <label className="hidden items-center gap-2 text-sm sm:flex">
+          <label className="flex items-center gap-2 text-sm">
             Sort by
             <select
               value={filters.sort}
@@ -112,23 +77,6 @@ export default function PropertySearchResults() {
               <option value="rating">Top rated</option>
             </select>
           </label>
-          <button
-            type="button"
-            onClick={() => setMode(mode === "list" ? "map" : "list")}
-            className="flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold lg:hidden"
-          >
-            {mode === "list" ? (
-              <>
-                Map
-                <MapIcon size={16} />
-              </>
-            ) : (
-              <>
-                List
-                <List size={16} />
-              </>
-            )}
-          </button>
         </div>
       </div>
 
@@ -192,8 +140,7 @@ export default function PropertySearchResults() {
         />
       )}
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(380px,0.9fr)]">
-        <div className={`${mode === "map" ? "hidden" : ""} min-w-0 lg:block`}>
+      <div className="min-w-0">
           {isFetching && !isLoading && (
             <p className="mb-2 text-xs text-gray-500" role="status">
               Updating results…
@@ -229,18 +176,11 @@ export default function PropertySearchResults() {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-x-4 gap-y-7 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6">
               {properties.map((property) => (
                 <SearchPropertyCard
                   key={property._id}
                   property={property}
-                  active={activeId === String(property._id)}
-                  onMouseEnter={() => setActiveId(String(property._id))}
-                  onMouseLeave={() => setActiveId(null)}
-                  cardRef={(node) => {
-                    if (node) cards.current.set(String(property._id), node);
-                    else cards.current.delete(String(property._id));
-                  }}
                 />
               ))}
             </div>
@@ -269,21 +209,6 @@ export default function PropertySearchResults() {
               </button>
             </nav>
           )}
-        </div>
-        <aside
-          className={`${mode === "list" ? "hidden" : ""} relative h-[calc(100vh-160px)] min-h-[420px] lg:sticky lg:top-24 lg:block`}
-          aria-label="Property results map"
-        >
-          <PropertySearchMap
-            properties={properties}
-            isFetching={isFetching}
-            activeId={activeId}
-            fitKey={filters.q || ""}
-            onSelect={setActiveId}
-            onActive={(id) => setActiveId(id)}
-            onBoundsChange={handleBounds}
-          />
-        </aside>
       </div>
     </section>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
 import authService from "@/features/auth/services/auth.service.js";
 import { authKeys } from "@/features/auth/utils/authKeys";
@@ -15,4 +16,18 @@ export function useCurrentUser() {
     refetchOnWindowFocus: true,
     refetchInterval: (query) => (query.state.data ? 30_000 : false),
   });
+}
+
+const subscribeHydration = () => () => {};
+const getHydratedSnapshot = () => true;
+const getServerHydrationSnapshot = () => false;
+
+export function useHydratedCurrentUser() {
+  const hydrated = useSyncExternalStore(
+    subscribeHydration,
+    getHydratedSnapshot,
+    getServerHydrationSnapshot,
+  );
+  const query = useCurrentUser();
+  return { ...query, data: hydrated ? query.data : undefined };
 }

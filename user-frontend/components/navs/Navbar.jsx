@@ -11,7 +11,7 @@ import Menu from "./Menu";
 import NavMenu from "./NavMenu";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import { Suspense } from "react";
-import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser.js";
+import { useHydratedCurrentUser } from "@/features/auth/hooks/useCurrentUser.js";
 
 function NavBarFallback() {
   return (
@@ -35,7 +35,7 @@ const NavBar = () => (
 
 function NavBarContent() {
   const pathname = usePathname();
-  const { data: user } = useCurrentUser();
+  const { data: user } = useHydratedCurrentUser();
   if (pathname?.startsWith("/host/dashboard")) return null;
   const profileName = [user?.firstName, user?.lastName].filter(Boolean).join(" ") || user?.userName || "Your profile";
   const initials = profileName

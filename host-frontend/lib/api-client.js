@@ -6,10 +6,11 @@ const apiClient = axios.create({
   timeout: 20_000,
   headers: { Accept: "application/json" },
 });
+apiClient.defaults.headers.common["X-Client-App"] = "host";
 
 apiClient.interceptors.request.use((config) => {
   if (typeof document !== "undefined" && ["post", "patch", "put", "delete"].includes(config.method?.toLowerCase())) {
-    const token = document.cookie.split(";").map((part) => part.trim()).find((part) => part.startsWith("csrfToken="))?.slice("csrfToken=".length);
+    const token = document.cookie.split(";").map((part) => part.trim()).find((part) => part.startsWith("HostCsrfToken="))?.slice("HostCsrfToken=".length);
     if (token) config.headers.set("X-CSRF-Token", decodeURIComponent(token));
   }
   return config;

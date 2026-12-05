@@ -4,11 +4,12 @@ const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_URL || "http://localhost:4000/api/v1",
   withCredentials: true,
   timeout: 20000,
+  headers: { "X-Client-App": "admin" },
 });
 
 apiClient.interceptors.request.use((config) => {
   if (["post", "patch", "put", "delete"].includes(config.method?.toLowerCase())) {
-    const token = document.cookie.split(";").map((part) => part.trim()).find((part) => part.startsWith("csrfToken="))?.slice("csrfToken=".length);
+    const token = document.cookie.split(";").map((part) => part.trim()).find((part) => part.startsWith("AdminCsrfToken="))?.slice("AdminCsrfToken=".length);
     if (token) config.headers.set("X-CSRF-Token", decodeURIComponent(token));
   }
   return config;

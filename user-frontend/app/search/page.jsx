@@ -5,7 +5,7 @@ export default function SearchPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-screen-xl animate-pulse p-8">
+        <div className="mx-auto max-w-7xl animate-pulse p-8">
           Loading stays…
         </div>
       }

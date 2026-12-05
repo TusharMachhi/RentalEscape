@@ -3,6 +3,7 @@ import axios from "axios";
 const clientApi = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api/v1",
   withCredentials: true,
+  headers: { "X-Client-App": "user" },
 });
 
 clientApi.interceptors.request.use((config) => {
@@ -13,8 +14,8 @@ clientApi.interceptors.request.use((config) => {
     const token = document.cookie
       .split(";")
       .map((part) => part.trim())
-      .find((part) => part.startsWith("csrfToken="))
-      ?.slice("csrfToken=".length);
+      .find((part) => part.startsWith("UserCsrfToken="))
+      ?.slice("UserCsrfToken=".length);
     if (token) config.headers.set("X-CSRF-Token", decodeURIComponent(token));
   }
   return config;
@@ -45,7 +46,7 @@ clientApi.interceptors.response.use(
           typeof document !== "undefined" &&
           document.cookie
             .split(";")
-            .some((part) => part.trim().startsWith("csrfToken="));
+            .some((part) => part.trim().startsWith("UserCsrfToken="));
         if (typeof window !== "undefined" && hasSessionMarker)
           window.dispatchEvent(new Event("user:session-expired"));
       } finally {

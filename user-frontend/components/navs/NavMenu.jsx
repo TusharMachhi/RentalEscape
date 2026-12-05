@@ -4,12 +4,12 @@ import { Bell, Heart } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "../ui/button";
-import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser.js";
+import { useHydratedCurrentUser } from "@/features/auth/hooks/useCurrentUser.js";
 import { getHostEntry } from "@/features/host/utils/hostEntry.mjs";
 
 const NavMenu = () => {
   const router = useRouter();
-  const { data: user } = useCurrentUser();
+  const { data: user } = useHydratedCurrentUser();
   const hostEntry = getHostEntry(user);
 
   const hostAction = () => {

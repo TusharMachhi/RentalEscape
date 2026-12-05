@@ -28,6 +28,6 @@ export const requestEmailChange = async (req, res) => {
 };
 export const verifyEmailChange = async (req, res) => {
   await authService.verifyEmailChange(req.validated.body);
-  clearAuthCookies(res);
+  clearAuthCookies(res, req);
   res.status(200).json(new ResponseApi(200, "Email updated. Sign in again with your new email."));
 };

@@ -16,7 +16,7 @@ export const forgotPassword = async (req, res) => {
 };
 export const resetPassword = async (req, res) => {
   await authService.resetPassword(req.validated.body);
-  clearAuthCookies(res);
+  clearAuthCookies(res, req);
   res
     .status(200)
     .json(
@@ -25,14 +25,14 @@ export const resetPassword = async (req, res) => {
 };
 export const changePassword = async (req, res) => {
   await authService.changePassword(req.user.userId, req.validated.body);
-  clearAuthCookies(res);
+  clearAuthCookies(res, req);
   res
     .status(200)
     .json(new ResponseApi(200, "Password changed. Sign in again."));
 };
 export const logoutAllSessions = async (req, res) => {
   await userServices.logoutUser(req.user.userId);
-  clearAuthCookies(res);
+  clearAuthCookies(res, req);
   res
     .status(200)
     .json(new ResponseApi(200, "All sessions have been signed out"));

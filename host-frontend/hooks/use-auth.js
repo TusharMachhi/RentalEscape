@@ -11,7 +11,8 @@ export function useHostLogin() {
   const client = useQueryClient();
   return useMutation({ mutationFn: async (payload) => {
     const user = await authApi.login(payload);
-    if (!(user?.roles || [user?.role]).includes("host")) {
+    const roles = [...new Set([...(Array.isArray(user?.roles) ? user.roles : []), user?.role].filter(Boolean))];
+    if (!roles.includes("host")) {
       await authApi.logout().catch(() => {});
       throw new Error("Host access is available after an administrator approves your application.");
     }

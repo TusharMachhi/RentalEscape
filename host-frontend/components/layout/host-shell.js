@@ -53,7 +53,8 @@ export function HostGate({ children }) {
   useEffect(() => { if (isError || !data) router.replace("/login"); }, [data, isError, router]);
   if (isPending) return <div className="auth-loading"><span className="brand-icon">E</span><p>Opening your workspace…</p></div>;
   if (isError || !data) return <div className="auth-loading">Redirecting to sign in…</div>;
-  if (!(data.roles || [data.role]).includes("host")) return <div className="auth-loading"><strong>Host access required</strong><p>This workspace is available after your host application is approved.</p><Button onClick={() => router.replace("/login")}>Back to sign in</Button></div>;
+  const roles = [...new Set([...(Array.isArray(data.roles) ? data.roles : []), data.role].filter(Boolean))];
+  if (!roles.includes("host")) return <div className="auth-loading"><strong>Host access required</strong><p>This workspace is available after your host application is approved.</p><Button onClick={() => router.replace("/login")}>Back to sign in</Button></div>;
   return children;
 }
 
