@@ -37,7 +37,12 @@ export const bookingRepo = {
   findById: (id) => Booking.findById(id),
 
   findReviewableForGuest: (property, guest, now = new Date()) =>
-    Booking.find({ property, guest, status: "completed", checkOut: { $lte: now } })
+    Booking.find({
+      property,
+      guest,
+      status: "completed",
+      checkOut: { $lte: now },
+    })
       .select("_id property guest status checkOut")
       .sort({ checkOut: -1 })
       .lean(),
@@ -67,18 +72,30 @@ export const bookingRepo = {
       .populate("guest", "userName")
       .lean(),
 
-  findAdmin: ({ filter, skip, limit }) => Booking.find(filter).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(limit)
-    .populate("property", "title city country thumbnail")
-    .populate("guest", "userName email")
-    .populate("host", "userName email")
-    .lean(),
+  findAdmin: ({ filter, skip, limit }) =>
+    Booking.find(filter)
+      .sort({ createdAt: -1, _id: -1 })
+      .skip(skip)
+      .limit(limit)
+      .populate("property", "title city country thumbnail")
+      .populate("guest", "userName email")
+      .populate("host", "userName email")
+      .lean(),
 
   count: (filter = {}) => Booking.countDocuments(filter),
 
-  expirePending: (now = new Date()) => Booking.updateMany(
-    { status: "pending", $or: [{ holdExpiresAt: { $lte: now } }, { holdExpiresAt: null }, { holdExpiresAt: { $exists: false } }] },
-    { $set: { status: "expired", holdExpiresAt: null } },
-  ),
+  expirePending: (now = new Date()) =>
+    Booking.updateMany(
+      {
+        status: "pending",
+        $or: [
+          { holdExpiresAt: { $lte: now } },
+          { holdExpiresAt: null },
+          { holdExpiresAt: { $exists: false } },
+        ],
+      },
+      { $set: { status: "expired", holdExpiresAt: null } },
+    ),
 
   updateStatus: (id, status, fields = {}) =>
     Booking.findByIdAndUpdate(
@@ -86,12 +103,27 @@ export const bookingRepo = {
       { $set: { status, ...fields } },
       { returnDocument: "after", runValidators: true },
     ),
-  attachRazorpayOrder: (id, orderId) => Booking.updateOne(
-    { _id: id, status: "pending" }, { $set: { razorpayOrderId: orderId } },
-  ),
-  confirmPending: (id, orderId, paymentId, now) => Booking.findOneAndUpdate(
-    { _id: id, status: "pending", razorpayOrderId: orderId, holdExpiresAt: { $gt: now } },
-    { $set: { status: "confirmed", holdExpiresAt: null, confirmedAt: now, razorpayPaymentId: paymentId } },
-    { new: true, runValidators: true },
-  ),
+  attachRazorpayOrder: (id, orderId) =>
+    Booking.updateOne(
+      { _id: id, status: "pending" },
+      { $set: { razorpayOrderId: orderId } },
+    ),
+  confirmPending: (id, orderId, paymentId, now) =>
+    Booking.findOneAndUpdate(
+      {
+        _id: id,
+        status: "pending",
+        razorpayOrderId: orderId,
+        holdExpiresAt: { $gt: now },
+      },
+      {
+        $set: {
+          status: "confirmed",
+          holdExpiresAt: null,
+          confirmedAt: now,
+          razorpayPaymentId: paymentId,
+        },
+      },
+      { new: true, runValidators: true },
+    ),
 };

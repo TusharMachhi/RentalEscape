@@ -141,74 +141,71 @@ export default function PropertySearchResults() {
       )}
 
       <div className="min-w-0">
-          {isFetching && !isLoading && (
-            <p className="mb-2 text-xs text-gray-500" role="status">
-              Updating results…
+        {isFetching && !isLoading && (
+          <p className="mb-2 text-xs text-gray-500" role="status">
+            Updating results…
+          </p>
+        )}
+        {isLoading ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {Array.from({ length: 6 }, (_, index) => (
+              <div
+                key={index}
+                className="h-72 animate-pulse rounded-2xl bg-gray-100"
+              />
+            ))}
+          </div>
+        ) : error ? (
+          <p
+            role="alert"
+            className="rounded-xl border border-red-200 bg-red-50 p-5 text-red-800"
+          >
+            Could not load properties. Please try again.
+          </p>
+        ) : properties.length === 0 ? (
+          <div className="rounded-2xl border p-10 text-center">
+            <h2 className="text-lg font-semibold">No properties found</h2>
+            <p className="mt-1 text-sm text-gray-600">
+              Try a different name or widen your filters.
             </p>
-          )}
-          {isLoading ? (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {Array.from({ length: 6 }, (_, index) => (
-                <div
-                  key={index}
-                  className="h-72 animate-pulse rounded-2xl bg-gray-100"
-                />
-              ))}
-            </div>
-          ) : error ? (
-            <p
-              role="alert"
-              className="rounded-xl border border-red-200 bg-red-50 p-5 text-red-800"
+            <button
+              className="mt-4 rounded-lg border px-4 py-2"
+              onClick={() => router.replace("/search")}
             >
-              Could not load properties. Please try again.
-            </p>
-          ) : properties.length === 0 ? (
-            <div className="rounded-2xl border p-10 text-center">
-              <h2 className="text-lg font-semibold">No properties found</h2>
-              <p className="mt-1 text-sm text-gray-600">
-                Try a different name or widen your filters.
-              </p>
-              <button
-                className="mt-4 rounded-lg border px-4 py-2"
-                onClick={() => router.replace("/search")}
-              >
-                Clear search
-              </button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6">
-              {properties.map((property) => (
-                <SearchPropertyCard
-                  key={property._id}
-                  property={property}
-                />
-              ))}
-            </div>
-          )}
-          {pagination?.totalPages > 1 && (
-            <nav
-              className="mt-8 flex items-center justify-center gap-4"
-              aria-label="Search result pages"
+              Clear search
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6">
+            {properties.map((property) => (
+              <SearchPropertyCard key={property._id} property={property} />
+            ))}
+          </div>
+        )}
+        {pagination?.totalPages > 1 && (
+          <nav
+            className="mt-8 flex items-center justify-center gap-4"
+            aria-label="Search result pages"
+          >
+            <button
+              disabled={!pagination.hasPrevPage}
+              onClick={() => update({ page: filters.page - 1 })}
+              className="rounded-lg border px-4 py-2 disabled:opacity-40"
             >
-              <button
-                disabled={!pagination.hasPrevPage}
-                onClick={() => update({ page: filters.page - 1 })}
-                className="rounded-lg border px-4 py-2 disabled:opacity-40"
-              >
-                Previous
-              </button>
-              <span className="text-sm">
-                Page {pagination.page} of {pagination.totalPages}
-              </span>
-              <button
-                disabled={!pagination.hasNextPage}
-                onClick={() => update({ page: filters.page + 1 })}
-                className="rounded-lg border px-4 py-2 disabled:opacity-40"
-              >
-                Next
-              </button>
-            </nav>
-          )}
+              Previous
+            </button>
+            <span className="text-sm">
+              Page {pagination.page} of {pagination.totalPages}
+            </span>
+            <button
+              disabled={!pagination.hasNextPage}
+              onClick={() => update({ page: filters.page + 1 })}
+              className="rounded-lg border px-4 py-2 disabled:opacity-40"
+            >
+              Next
+            </button>
+          </nav>
+        )}
       </div>
     </section>
   );

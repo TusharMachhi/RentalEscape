@@ -1,16 +1,41 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Minus, PawPrint, Plus, Sparkles, Utensils, Zap, X, Wifi, Snowflake, Waves, CarFront, WashingMachine, CookingPot, Refrigerator, Tv, Coffee, Trees, Dumbbell } from "lucide-react";
+import {
+  Minus,
+  PawPrint,
+  Plus,
+  Sparkles,
+  Utensils,
+  Zap,
+  X,
+  Wifi,
+  Snowflake,
+  Waves,
+  CarFront,
+  WashingMachine,
+  CookingPot,
+  Refrigerator,
+  Tv,
+  Coffee,
+  Trees,
+  Dumbbell,
+} from "lucide-react";
 
 const priceLabel = (value) => `₹${Number(value || 0).toLocaleString("en-IN")}`;
 const amenities = [
-  ["Air conditioning", "Air conditioning", Snowflake], ["Wi-Fi", "Wi-Fi", Wifi],
-  ["Washing machine", "Washing machine", WashingMachine], ["Free parking", "Free parking", CarFront],
-  ["Swimming pool", "Pool", Waves], ["Kitchen", "Kitchen", CookingPot],
-  ["Refrigerator", "Refrigerator", Refrigerator], ["Television", "TV", Tv],
-  ["Coffee maker", "Coffee maker", Coffee], ["Garden", "Garden", Trees],
-  ["Gym", "Gym", Dumbbell], ["Microwave", "Microwave", Utensils],
+  ["Air conditioning", "Air conditioning", Snowflake],
+  ["Wi-Fi", "Wi-Fi", Wifi],
+  ["Washing machine", "Washing machine", WashingMachine],
+  ["Free parking", "Free parking", CarFront],
+  ["Swimming pool", "Pool", Waves],
+  ["Kitchen", "Kitchen", CookingPot],
+  ["Refrigerator", "Refrigerator", Refrigerator],
+  ["Television", "TV", Tv],
+  ["Coffee maker", "Coffee maker", Coffee],
+  ["Garden", "Garden", Trees],
+  ["Gym", "Gym", Dumbbell],
+  ["Microwave", "Microwave", Utensils],
 ];
 
 function blankFilters() {
@@ -31,7 +56,13 @@ function blankFilters() {
   };
 }
 
-export default function SearchFilters({ filters, categories, onClose, onApply, onClear }) {
+export default function SearchFilters({
+  filters,
+  categories,
+  onClose,
+  onApply,
+  onClear,
+}) {
   const [draft, setDraft] = useState(() => ({ ...blankFilters(), ...filters }));
   const [showAllAmenities, setShowAllAmenities] = useState(false);
   const [showAllCategories, setShowAllCategories] = useState(false);
@@ -468,4 +499,3 @@ function Counter({ label, value, minimum, maximum, onChange }) {
     </div>
   );
 }
-

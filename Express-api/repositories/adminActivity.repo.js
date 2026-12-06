@@ -1,18 +1,13 @@
-import AdminActivity from "../models/adminActivity.model.js";
+import { baseRepo } from "./base.repo.js";
+import AdminActivityModel from "../models/adminActivity.model.js";
 
 export const adminActivityRepo = {
-  create: (data) => AdminActivity.create(data),
+  ...baseRepo(AdminActivityModel),
 
-  list: async ({ page, limit }) => {
-    const [items, total] = await Promise.all([
-      AdminActivity.find()
-        .sort({ createdAt: -1, _id: -1 })
-        .skip((page - 1) * limit)
-        .limit(limit)
-        .populate("admin", "userName email")
-        .lean(),
-      AdminActivity.countDocuments(),
-    ]);
-    return { items, total };
+  list: async (filter = {}) => {
+    const query = AdminActivityModel.find(filter);
+    const total = await AdminActivityModel.countDocuments(filter);
+
+    return { query, total };
   },
 };

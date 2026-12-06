@@ -15,7 +15,9 @@ export const buildUnavailableDates = (bookings, from, to) => {
       rangeStart,
     );
     const checkout = Math.min(
-      Date.parse(booking.checkOut.toISOString().slice(0, 10) + "T00:00:00.000Z"),
+      Date.parse(
+        booking.checkOut.toISOString().slice(0, 10) + "T00:00:00.000Z",
+      ),
       rangeEnd,
     );
 
@@ -53,7 +55,9 @@ export const bookingAvailabilityService = {
     );
 
     const bookedDates = buildUnavailableDates(bookings, from, to);
-    const blockedDates = (property.blockedDates || []).filter((date) => date >= from && date < to);
+    const blockedDates = (property.blockedDates || []).filter(
+      (date) => date >= from && date < to,
+    );
     return {
       bookedDates,
       blockedDates,

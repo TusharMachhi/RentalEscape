@@ -6,13 +6,17 @@ import bookingRoute from "./routes/booking.route.js";
 import reviewRoute from "./routes/review.route.js";
 import paymentRoute from "./routes/payment.route.js";
 import favoriteRoute from "./routes/favorite.route.js";
-import { adminDashboardRoute, hostDashboardRoute } from "./routes/dashboard.route.js";
+import {
+  adminDashboardRoute,
+  hostDashboardRoute,
+} from "./routes/dashboard.route.js";
+import authRoute from "./routes/auth.route.js";
+import profileRoute from "./routes/profile.route.js";
 import { configureCors } from "./config/corsConfig.js";
 import { apiVersioning } from "./utils/middleware/apiVersioning.js";
 import { ApiError } from "./utils/ErorrClassAPi.js";
 import { globalErrorHandler } from "./utils/globalErorrHandler.js";
-import authRoute from "./routes/auth.route.js";
-import profileRoute from "./routes/profile.route.js";
+
 import cookieParser from "cookie-parser";
 
 const app = express();
