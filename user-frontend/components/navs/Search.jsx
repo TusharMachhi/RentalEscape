@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { MapPin, Search as SearchIcon, X } from "lucide-react";
 import {
@@ -26,7 +26,7 @@ export default function Search() {
     if (previous !== value.trim()) params.delete("bbox");
     params.delete("page");
     const next = params.toString();
-    router.push(`/search${next ? `?${next}` : ""}`);
+    router.push(`/${next ? `?${next}` : ""}#properties`);
   };
   const replaceQuery = (value) => {
     const params = new URLSearchParams(
@@ -38,7 +38,7 @@ export default function Search() {
     if (previous !== value.trim()) params.delete("bbox");
     params.delete("page");
     const next = params.toString();
-    router.replace(`/search${next ? `?${next}` : ""}`, { scroll: false });
+    router.replace(`/${next ? `?${next}` : ""}`, { scroll: false });
   };
   return (
     <SearchInput
@@ -47,7 +47,7 @@ export default function Search() {
       pathname={pathname}
       onSubmit={submit}
       onReplace={replaceQuery}
-      onNavigate={() => router.push("/search")}
+      onNavigate={() => router.push("/")}
     />
   );
 }
@@ -60,11 +60,9 @@ function SearchInput({
   onNavigate,
 }) {
   const [value, setValue] = useState(initialValue);
-  const timer = useRef(null);
   const clear = () => {
     setValue("");
-    clearTimeout(timer.current);
-    if (pathname === "/search") onReplace("");
+    if (pathname === "/" || pathname === "/property") onReplace("");
     else onNavigate();
   };
   return (
@@ -84,13 +82,7 @@ function SearchInput({
           placeholder="Search by property name"
           aria-label="Search by property name"
           value={value}
-          onChange={(event) => {
-            const next = event.target.value;
-            setValue(next);
-            clearTimeout(timer.current);
-            if (pathname === "/search")
-              timer.current = setTimeout(() => onReplace(next), 450);
-          }}
+          onChange={(event) => setValue(event.target.value)}
           className="[&::-webkit-search-cancel-button]:appearance-none"
         />
         {value && (

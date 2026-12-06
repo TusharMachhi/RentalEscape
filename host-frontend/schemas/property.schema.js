@@ -11,7 +11,6 @@ export const propertyPayloadSchema = z
     category: z.string().regex(/^[\da-f]{24}$/i, "Choose a property category"),
     title: z.string().trim().min(5).max(150),
     description: z.string().trim().min(20).max(5000),
-    roomType: z.enum(["entire_place", "private_room", "shared_room"]),
     address: z.string().trim().min(5).max(300),
     city: z.string().trim().min(2).max(100),
     state: z.string().trim().min(2).max(100),
@@ -51,7 +50,6 @@ export function normalizePropertyPayload(values) {
     category: parsed.category,
     title: parsed.title,
     description: parsed.description,
-    roomType: parsed.roomType,
     address: parsed.address,
     city: parsed.city,
     state: parsed.state,
@@ -93,7 +91,6 @@ export const propertyStepSchemas = [
   }),
   z.object({
     category: z.string().regex(/^[\da-f]{24}$/i, "Choose a category."),
-    roomType: z.enum(["entire_place", "private_room", "shared_room"]),
   }),
   z.object({
     address: z.string().trim().min(5),

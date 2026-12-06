@@ -31,7 +31,7 @@ export default function PropertiesPage() {
   const rows = query.data?.properties || [];
   const act = async (id, nextStatus, rejectionReason) => { try { await moderation.mutateAsync({ id, status: nextStatus, rejectionReason }); setRejecting(null); } catch { /* The error is shown below and query state is restored. */ } };
   const columns = [
-    { key: "title", label: "Property", value: (row) => row.title, render: (row) => <div className="table-entity"><span className="entity-thumb"><span>{row.title?.[0]?.toUpperCase() || "P"}</span></span><span><strong>{row.title}</strong><small>{row.category?.name || row.roomType || "Listing"}</small></span></div> },
+    { key: "title", label: "Property", value: (row) => row.title, render: (row) => <div className="table-entity"><span className="entity-thumb"><span>{row.title?.[0]?.toUpperCase() || "P"}</span></span><span><strong>{row.title}</strong><small>{row.category?.name || "Listing"}</small></span></div> },
     { key: "host", label: "Host", value: (row) => row.host?.userName || row.host?.email, render: (row) => <span>{row.host?.userName || row.host?.email || "Host"}</span> },
     { key: "city", label: "Location", value: (row) => `${row.city || ""} ${row.country || ""}`, render: (row) => <span>{row.city}, {row.country}</span> },
     { key: "createdAt", label: "Submitted", value: (row) => new Date(row.createdAt).toLocaleDateString(), render: (row) => new Date(row.createdAt).toLocaleDateString() },

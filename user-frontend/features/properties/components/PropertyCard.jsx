@@ -71,7 +71,10 @@ const PropertyCard = ({ data }) => {
                 per night
               </p>
             )}
-            <PropertyRating rating={data?.rating} className="text-xs text-[#222222]" />
+            <PropertyRating
+              rating={data?.rating}
+              className="text-xs text-[#222222]"
+            />
           </div>
         </CardContent>
       </Link>

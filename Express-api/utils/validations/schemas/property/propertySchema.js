@@ -103,8 +103,6 @@ const basePropertyFields = {
     .min(20, "description must be at least 20 characters")
     .max(5000, "description must not exceed 5000 characters"),
 
-  roomType: z.enum(["entire_place", "private_room", "shared_room"]),
-
   address: z
     .string()
     .trim()
@@ -317,9 +315,11 @@ const publicPropertySearchSchema = z.object({
   query: z.object({
     q: z.string().trim().max(120).optional(),
     category: z.string().trim().max(80).optional(),
-    roomType: z.enum(["entire_place", "private_room", "shared_room"]).optional(),
+    checkIn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => Number.isFinite(new Date(`${value}T00:00:00.000Z`).getTime()) && new Date(`${value}T00:00:00.000Z`).toISOString().slice(0, 10) === value, "Use a valid YYYY-MM-DD date").optional(),
+    checkOut: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => Number.isFinite(new Date(`${value}T00:00:00.000Z`).getTime()) && new Date(`${value}T00:00:00.000Z`).toISOString().slice(0, 10) === value, "Use a valid YYYY-MM-DD date").optional(),
     minPrice: z.coerce.number().min(0).optional(),
     maxPrice: z.coerce.number().min(0).optional(),
+    currency: z.string().regex(/^[A-Z]{3}$/).optional(),
     minGuests: z.coerce.number().int().min(1).max(50).optional(),
     maxGuests: z.coerce.number().int().min(1).max(50).optional(),
     minBedrooms: z.coerce.number().int().min(0).max(50).optional(),
@@ -338,10 +338,10 @@ const publicPropertySearchSchema = z.object({
       return west >= -180 && east <= 180 && south >= -90 && north <= 90 && west < east && south < north;
     }, "bbox must contain valid west,south,east,north coordinates").optional(),
     page: z.coerce.number().int().min(1).default(1),
-    limit: z.coerce.number().int().min(1).max(100).default(24),
+    limit: z.coerce.number().int().min(1).max(20).default(20),
     sort: z.enum(["recommended", "newest", "price-low", "price-high", "rating"]).default("recommended"),
     populate: z.string().optional(),
-  }).refine((query) => [["minPrice", "maxPrice"], ["minGuests", "maxGuests"], ["minBedrooms", "maxBedrooms"], ["minBeds", "maxBeds"], ["minBathrooms", "maxBathrooms"], ["minRating", "maxRating"]].every(([min, max]) => query[min] === undefined || query[max] === undefined || query[min] <= query[max]), { message: "Minimum values cannot exceed maximum values", path: ["minPrice"] }),
+  }).refine((query) => [["minPrice", "maxPrice"], ["minGuests", "maxGuests"], ["minBedrooms", "maxBedrooms"], ["minBeds", "maxBeds"], ["minBathrooms", "maxBathrooms"], ["minRating", "maxRating"]].every(([min, max]) => query[min] === undefined || query[max] === undefined || query[min] <= query[max]), { message: "Minimum values cannot exceed maximum values", path: ["minPrice"] }).refine((query) => Boolean(query.checkIn) === Boolean(query.checkOut), { message: "Both check-in and check-out dates are required", path: ["checkIn"] }).refine((query) => !query.checkIn || query.checkOut > query.checkIn, { message: "Check-out must be after check-in", path: ["checkOut"] }),
 });
 
 export {

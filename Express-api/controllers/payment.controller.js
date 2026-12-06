@@ -21,6 +21,7 @@ export const paymentWebhook = async (req, res) => {
   const result = await paymentService.handleWebhook({
     rawBody: req.rawBody,
     signature: req.get("x-razorpay-signature"),
+    event: req.body?.event,
     eventId: req.get("x-razorpay-event-id"),
   });
   res.status(200).json(new ResponseApi(200, "webhook received", result));

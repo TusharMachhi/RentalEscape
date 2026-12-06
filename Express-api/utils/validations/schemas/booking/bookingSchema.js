@@ -54,6 +54,7 @@ export const bookingListSchema = z.object({
     limit: z.coerce.number().int().min(1).max(100).default(20),
     status: z.enum(["pending", "confirmed", "cancelled", "completed", "rejected", "expired"]).optional(),
     period: z.enum(["upcoming", "past"]).optional(),
+    statusGroup: z.enum(["cancelled"]).optional(),
   }),
 });
 

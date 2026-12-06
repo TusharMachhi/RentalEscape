@@ -4,12 +4,9 @@ import Image from "next/image";
 import Link from "next/link";
 import FavoriteButton from "@/features/favorites/components/FavoriteButton.jsx";
 import PropertyRating from "@/features/properties/components/PropertyRating.jsx";
+import { formatCurrency } from "@/features/properties/utils/currencyConfig.mjs";
 
-const priceLabel = (value) => `₹${Number(value || 0).toLocaleString("en-IN")}`;
-
-export default function SearchPropertyCard({
-  property,
-}) {
+export default function SearchPropertyCard({ property }) {
   const title = property.title || "Property";
   const subtitle = [property.category?.name, property.city]
     .filter(Boolean)
@@ -24,9 +21,7 @@ export default function SearchPropertyCard({
     .filter(Boolean)
     .join(" · ");
   return (
-    <article
-      className="relative min-w-0 rounded-xl"
-    >
+    <article className="relative min-w-0 rounded-xl">
       <Link href={`/property/${property._id}`} className="group block">
         <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-gray-100">
           {property.thumbnail?.secureUrl ? (
@@ -51,15 +46,28 @@ export default function SearchPropertyCard({
             </p>
             <h2 className="line-clamp-1 text-xs text-gray-600">{title}</h2>
           </div>
-          <PropertyRating rating={property.rating} className="text-sm" />
         </div>
         {facts && (
-          <p className="mt-0.5 line-clamp-1 text-[11px] text-gray-600">{facts}</p>
+          <p className="mt-0.5 line-clamp-1 text-[11px] text-gray-600">
+            {facts}
+          </p>
         )}
-        <p className="mt-1 text-xs">
-          <strong>{priceLabel(property.pricing?.pricePerNight)}</strong> per
-          night
-        </p>
+        <div className="mt-1 flex items-center justify-between gap-2 text-xs">
+          <p className="min-w-0">
+            <strong>
+              {formatCurrency(
+                property.pricing?.pricePerNight,
+                property.pricing?.currency,
+              )}
+            </strong>{" "}
+            per night
+          </p>
+          <PropertyRating
+            rating={property.rating}
+            emptyText="New"
+            className="text-xs"
+          />
+        </div>
       </Link>
       <FavoriteButton
         propertyId={property._id}

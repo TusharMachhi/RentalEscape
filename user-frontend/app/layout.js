@@ -1,4 +1,5 @@
 import Navbar from "../components/navs/Navbar";
+import Footer from "../components/footer/Footer";
 import SessionWatcher from "../features/auth/components/SessionWatcher";
 import Providers from "./providers";
 
@@ -34,6 +35,7 @@ const RootLayout = ({ children }) => {
             <SessionWatcher />
             <Navbar />
             <main>{children}</main>
+            <Footer />
           </Providers>
         </body>
       </html>

@@ -1,6 +1,9 @@
 import { ApiError } from "../utils/ErorrClassAPi.js";
 import { bookingRepo } from "../repositories/booking.repo.js";
 import { propertyRepo } from "../repositories/property.repo.js";
+import { paymentRepo } from "../repositories/payment.repo.js";
+import { paymentService } from "./payment.service.js";
+import { calculateCancellationRefund } from "../utils/bookingCancellation.js";
 import Payment from "../models/payment.model.js";
 import mongoose from "mongoose";
 import User from "../models/user.model.js";
@@ -102,6 +105,7 @@ export const bookingService = {
         totalAmount: subtotal + cleaningFee,
         currency: property.pricing.currency || "INR",
       },
+      cancellationPolicy: property.cancellationPolicy || "moderate",
       status: "pending",
       holdExpiresAt: new Date(Date.now() + HOLD_DURATION_MS),
     });
@@ -110,11 +114,35 @@ export const bookingService = {
     }
   },
 
-  getGuestBookings: async (guestId, { page, limit }) => {
+  getGuestBookings: async (guestId, { page, limit, status, period, statusGroup }) => {
+    const now = new Date();
+    const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    const filter = {};
+    if (status) filter.status = status;
+    if (statusGroup === "cancelled") filter.status = { $in: ["cancelled", "rejected", "expired"] };
+    if (period === "upcoming") {
+      filter.checkIn = { $gte: today };
+      if (!status && !statusGroup) filter.status = { $in: ["pending", "confirmed"] };
+    }
     const [bookings, total] = await Promise.all([
-      bookingRepo.findForGuest(guestId, { skip: (page - 1) * limit, limit }),
-      bookingRepo.count({ guest: guestId }),
+      bookingRepo.findForGuest(guestId, { skip: (page - 1) * limit, limit, filter }),
+      bookingRepo.count({ guest: guestId, ...filter }),
     ]);
+    const payments = await paymentRepo.findLatestForBookings(bookings.map(({ _id }) => _id));
+    const paymentByBooking = new Map();
+    for (const payment of payments) {
+      const key = payment.booking.toString();
+      if (!paymentByBooking.has(key)) paymentByBooking.set(key, payment);
+    }
+    for (const booking of bookings) {
+      const payment = paymentByBooking.get(booking._id.toString()) || null;
+      booking.payment = payment;
+      booking.canCancel = ["pending", "confirmed"].includes(booking.status) && booking.checkIn > now;
+      const amountPaid = payment && ["paid", "partially_refunded"].includes(payment.status)
+        ? Math.max(0, payment.amount - (payment.refundAmount || 0))
+        : 0;
+      booking.cancellationQuote = calculateCancellationRefund(booking, amountPaid);
+    }
     return { bookings, pagination: paginationFor(page, limit, total) };
   },
 
@@ -196,9 +224,21 @@ export const bookingService = {
     if (!isGuest && !isHost && requester.role !== "admin") {
       throw new ApiError(403, "You cannot access this booking");
     }
-    await booking.populate([{ path: "property", select: "title city country thumbnail cancellationPolicy" }, { path: "guest", select: "userName email profile" }]);
-    const payment = await Payment.findOne({ booking: booking._id }).sort({ createdAt: -1 }).select("status amount currency paidAt").lean();
-    return { ...booking.toObject(), payment };
+    await booking.populate([
+      { path: "property", select: "title address city state country thumbnail cancellationPolicy" },
+      { path: "guest", select: "userName firstName lastName email profile" },
+      { path: "host", select: "userName firstName lastName email phone" },
+    ]);
+    const payment = await paymentRepo.findLatestForBooking(booking._id);
+    const amountPaid = payment && ["paid", "partially_refunded"].includes(payment.status)
+      ? Math.max(0, payment.amount - (payment.refundAmount || 0))
+      : 0;
+    return {
+      ...booking.toObject(),
+      payment,
+      canCancel: ["pending", "confirmed"].includes(booking.status) && booking.checkIn > new Date(),
+      cancellationQuote: calculateCancellationRefund(booking, amountPaid),
+    };
   },
 
   cancelBooking: async (bookingId, guestId) => {
@@ -210,13 +250,29 @@ export const bookingService = {
     if (!["pending", "confirmed"].includes(booking.status)) {
       throw new ApiError(409, "Booking cannot be cancelled in its current state");
     }
-    if (booking.checkIn <= new Date()) {
+    const now = new Date();
+    if (booking.checkIn <= now) {
       throw new ApiError(409, "A stay cannot be cancelled after check-in");
     }
-    return bookingRepo.updateStatus(bookingId, "cancelled", {
-      cancelledAt: new Date(),
-      holdExpiresAt: null,
-    });
+    const payment = await paymentRepo.findLatestForBooking(booking._id);
+    const amountPaid = payment && ["paid", "partially_refunded"].includes(payment.status)
+      ? Math.max(0, payment.amount - (payment.refundAmount || 0))
+      : 0;
+    const cancellationQuote = calculateCancellationRefund(booking, amountPaid, now);
+    const cancelled = await bookingRepo.cancelForGuest(bookingId, guestId, now);
+    if (!cancelled) throw new ApiError(409, "Booking changed and can no longer be cancelled");
+
+    let refund = {
+      status: amountPaid > 0 ? "not_eligible" : "not_paid",
+      ...cancellationQuote,
+    };
+    if (cancellationQuote.refundAmount > 0 && payment) {
+      refund = await paymentService.refundForCancellation(
+        payment._id,
+        cancellationQuote.refundAmount,
+      );
+    }
+    return { booking: cancelled, refund };
   },
 
   updateHostBooking: async (bookingId, hostId, status) => {

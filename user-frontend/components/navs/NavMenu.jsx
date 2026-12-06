@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Heart } from "lucide-react";
+import { Heart } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "../ui/button";
@@ -24,6 +24,11 @@ const NavMenu = () => {
 
   return (
     <div className="flex items-center space-x-3 justify-end mr-4 md:mr-0 md:space-x-6">
+      <nav aria-label="Main navigation" className="hidden items-center gap-5 xl:flex">
+        <Link href="/about" className="text-sm font-medium text-gray-700 transition hover:text-[#DA1249]">About</Link>
+        <Link href="/bookings" className="text-sm font-medium text-gray-700 transition hover:text-[#DA1249]">Bookings</Link>
+        <Link href="/help" className="text-sm font-medium text-gray-700 transition hover:text-[#DA1249]">Help</Link>
+      </nav>
       {hostEntry.destination === "dashboard" ? (
         <Button
           asChild
@@ -41,9 +46,6 @@ const NavMenu = () => {
       )}
       <Link href="/favorites" aria-label="Favorites">
         <Heart className="cursor-pointer h-5 w-5" color="#635e5e" />
-      </Link>
-      <Link href="notification">
-        <Bell className="cursor-pointer h-5 w-5" color="#635e5e" />
       </Link>
     </div>
   );

@@ -14,6 +14,7 @@ import {
 export default function BookingReviewActions({ bookingId, propertyId }) {
   const [formOpen, setFormOpen] = useState(false);
   const [notice, setNotice] = useState("");
+  const [noticeError, setNoticeError] = useState(false);
   const query = useBookingReview(bookingId);
   const create = useCreateReview();
   const update = useUpdateReview();
@@ -26,19 +27,27 @@ export default function BookingReviewActions({ bookingId, propertyId }) {
   const review = query.data.review;
   const save = async (values) => {
     setNotice("");
-    if (review) await update.mutateAsync({ reviewId: review._id, propertyId, ...values });
-    else await create.mutateAsync({ propertyId, bookingId, ...values });
-    setFormOpen(false);
-    setNotice(review ? "Your review has been updated." : "Thanks for reviewing your stay.");
+    setNoticeError(false);
+    try {
+      if (review) await update.mutateAsync({ reviewId: review._id, propertyId, ...values });
+      else await create.mutateAsync({ propertyId, bookingId, ...values });
+      setFormOpen(false);
+      setNotice(review ? "Your review has been updated." : "Thanks for reviewing your stay.");
+    } catch (error) {
+      setNoticeError(true);
+      setNotice(error.response?.data?.message || "We could not save your review. Please try again.");
+    }
   };
 
   const deleteReview = async () => {
     if (!window.confirm("Delete your review? This cannot be undone.")) return;
     setNotice("");
+    setNoticeError(false);
     try {
       await remove.mutateAsync({ reviewId: review._id, propertyId });
       setNotice("Your review has been deleted.");
     } catch (error) {
+      setNoticeError(true);
       setNotice(error.response?.data?.message || "Could not delete your review.");
     }
   };
@@ -56,7 +65,7 @@ export default function BookingReviewActions({ bookingId, propertyId }) {
         </div> : <button type="button" onClick={() => setFormOpen(true)} className="rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white">Write a review</button>}
       </div>
 
-      {notice && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
+      {notice && <p role={noticeError ? "alert" : "status"} className={`rounded-lg p-3 text-sm ${noticeError ? "bg-rose-50 text-rose-800" : "bg-emerald-50 text-emerald-800"}`}>{notice}</p>}
       {review && !formOpen && <div className="rounded-xl bg-gray-50 p-4">
         <div className="flex flex-wrap items-center gap-3"><StarRating value={review.rating} readOnly size="sm" /><span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700"><BadgeCheck size={14} /> Verified stay</span></div>
         {review.title && <h3 className="mt-2 font-semibold">{review.title}</h3>}

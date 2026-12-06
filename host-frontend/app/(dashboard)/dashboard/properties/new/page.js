@@ -7,7 +7,6 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
-  BedDouble,
   Building,
   Building2,
   CalendarCheck,
@@ -56,7 +55,6 @@ const initialValues = {
   title: "",
   description: "",
   category: "",
-  roomType: "entire_place",
   address: "",
   city: "",
   state: "",
@@ -84,7 +82,6 @@ const initialValues = {
 const steps = [
   { key: "welcome", title: "Tell us about your place", group: 0 },
   { key: "category", title: "Which of these best describes your place?", group: 0 },
-  { key: "room", title: "What type of place will guests have?", group: 0 },
   { key: "address", title: "Where is your place located?", group: 0 },
   { key: "map", title: "Is the pin in the right spot?", group: 0 },
   { key: "capacity", title: "Share some basics about your place", group: 0 },
@@ -338,12 +335,12 @@ export default function NewPropertyPage() {
     setError("");
     if (!coverFile) {
       setError("A cover photo is required.");
-      setStepIndex(8);
+      setStepIndex(7);
       return;
     }
     if (selectedTotalPhotos < requiredPhotoCount) {
       setError(`Add at least ${requiredPhotoCount} photos, including your cover photo.`);
-      setStepIndex(8);
+      setStepIndex(7);
       return;
     }
 
@@ -358,22 +355,22 @@ export default function NewPropertyPage() {
       const key = issue.path[0];
       const stepForField = {
         category: 1,
-        address: 3,
-        city: 3,
-        state: 3,
-        country: 3,
-        postalCode: 3,
-        latitude: 4,
-        longitude: 4,
-        maxGuests: 5,
-        bedrooms: 5,
-        beds: 5,
-        bathrooms: 5,
-        title: 9,
-        description: 10,
-        minimumNights: 11,
-        maximumNights: 11,
-        pricePerNight: 12,
+        address: 2,
+        city: 2,
+        state: 2,
+        country: 2,
+        postalCode: 2,
+        latitude: 3,
+        longitude: 3,
+        maxGuests: 4,
+        bedrooms: 4,
+        beds: 4,
+        bathrooms: 4,
+        title: 8,
+        description: 9,
+        minimumNights: 10,
+        maximumNights: 10,
+        pricePerNight: 11,
       };
       setStepIndex(stepForField[key] ?? stepIndex);
       setError(issue.message);
@@ -404,7 +401,7 @@ export default function NewPropertyPage() {
         <div className="wizard-welcome-copy">
           <span className="wizard-step-label">Step 1</span>
           <h1>Tell us about your place</h1>
-          <p>In this step, we’ll ask what type of property you have and whether guests book the whole place or just a room. Then we’ll add the location and how many guests can stay.</p>
+          <p>In this step, we’ll ask what type of property you have, where it is, and how many guests can stay. Guests book the whole property.</p>
         </div>
         <div className="welcome-illustration" aria-hidden="true">
           <div className="illustration-sun" />
@@ -433,15 +430,6 @@ export default function NewPropertyPage() {
         ) : <div className="wizard-empty">No property types are available right now. Please try again later.</div>}
       </section>
     );
-  }
-
-  function renderRoomType() {
-    const options = [
-      ["entire_place", "An entire place", "Guests have the whole place to themselves.", House],
-      ["private_room", "A room", "Guests have their own room in a home, plus access to shared spaces.", Building2],
-      ["shared_room", "A shared room", "Guests sleep in a room that may be shared with others.", BedDouble],
-    ];
-    return <section className="wizard-narrow"><h1>{currentStep.title}</h1><div className="choice-list">{options.map(([value, title, detail, Icon]) => <button type="button" key={value} className={`choice-card ${values.roomType === value ? "selected" : ""}`} onClick={() => setField("roomType", value)}><span><strong>{title}</strong><small>{detail}</small></span><Icon size={27} strokeWidth={1.7} /></button>)}</div></section>;
   }
 
   function renderAddress() {
@@ -520,12 +508,12 @@ export default function NewPropertyPage() {
   function renderReview() {
     const type = categoryList.find((item) => item._id === values.category);
     return <section className="wizard-narrow"><h1>Review your listing</h1><p className="wizard-subtitle">Make sure everything looks right before creating your draft.</p><div className="review-photo">{coverPreview && <Image src={coverPreview} alt="Cover preview" fill unoptimized sizes="(max-width: 760px) 100vw, 650px" />}<span>{photoFiles.length + (coverFile ? 1 : 0)} photos</span></div><div className="review-sections">
-      <div><span>Property</span><strong>{type?.name || type?.title || "Selected property type"} · {values.roomType.replaceAll("_", " ")}</strong><button type="button" onClick={() => setStepIndex(1)}>Edit</button></div>
-      <div><span>Location</span><strong>{[values.city, values.state, values.country].filter(Boolean).join(", ")}</strong><button type="button" onClick={() => setStepIndex(3)}>Edit</button></div>
-      <div><span>Capacity</span><strong>{values.maxGuests} guests · {values.bedrooms} bedrooms · {values.beds} beds · {values.bathrooms} baths</strong><button type="button" onClick={() => setStepIndex(5)}>Edit</button></div>
-      <div><span>About your place</span><strong>{values.title || "Untitled listing"}</strong><small>{values.description || "No description added"}</small><button type="button" onClick={() => setStepIndex(9)}>Edit</button></div>
-      <div><span>Amenities</span><strong>{amenities.length ? amenities.join(", ") : "No amenities selected"}</strong><button type="button" onClick={() => setStepIndex(7)}>Edit</button></div>
-      <div><span>Price</span><strong>{values.currency} {Number(values.pricePerNight || 0).toLocaleString()} per night</strong><button type="button" onClick={() => setStepIndex(12)}>Edit</button></div>
+      <div><span>Property</span><strong>{type?.name || type?.title || "Selected property type"}</strong><button type="button" onClick={() => setStepIndex(1)}>Edit</button></div>
+      <div><span>Location</span><strong>{[values.city, values.state, values.country].filter(Boolean).join(", ")}</strong><button type="button" onClick={() => setStepIndex(2)}>Edit</button></div>
+      <div><span>Capacity</span><strong>{values.maxGuests} guests · {values.bedrooms} bedrooms · {values.beds} beds · {values.bathrooms} baths</strong><button type="button" onClick={() => setStepIndex(4)}>Edit</button></div>
+      <div><span>About your place</span><strong>{values.title || "Untitled listing"}</strong><small>{values.description || "No description added"}</small><button type="button" onClick={() => setStepIndex(8)}>Edit</button></div>
+      <div><span>Amenities</span><strong>{amenities.length ? amenities.join(", ") : "No amenities selected"}</strong><button type="button" onClick={() => setStepIndex(6)}>Edit</button></div>
+      <div><span>Price</span><strong>{values.currency} {Number(values.pricePerNight || 0).toLocaleString()} per night</strong><button type="button" onClick={() => setStepIndex(11)}>Edit</button></div>
     </div><p className="wizard-note"><CircleHelp size={16} /> Your listing will be saved as a draft. The current host API doesn’t publish listings automatically.</p></section>;
   }
 
@@ -533,7 +521,6 @@ export default function NewPropertyPage() {
     switch (currentStep.key) {
       case "welcome": return renderWelcome();
       case "category": return renderCategory();
-      case "room": return renderRoomType();
       case "address": return renderAddress();
       case "map": return renderMap();
       case "capacity": return renderCapacity();

@@ -1,4 +1,4 @@
-import Property from "@/features/properties/components/PropertySections";
+import PropertyBrowser from "@/features/properties/components/PropertyBrowser";
 import Skeleton from "@/features/properties/components/Skeleton";
 import Hero from "@/features/properties/components/Hero";
 import { Suspense } from "react";
@@ -10,7 +10,7 @@ const PropertyList = () => {
         <Hero />
       </Suspense>
       <Suspense fallback={<Skeleton />}>
-        <Property />
+        <PropertyBrowser />
       </Suspense>
     </>
   );

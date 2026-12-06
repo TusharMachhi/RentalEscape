@@ -9,7 +9,6 @@ const valid = {
   category: "6abe6912a35b6c346efc0f2d",
   title: "Lakeview cabin",
   description: "A comfortable cabin near the lake with private outdoor space.",
-  roomType: "entire_place",
   address: "1 Lake Road",
   city: "Pune",
   state: "Maharashtra",

@@ -1,6 +1,16 @@
 import Booking from "../models/booking.model.js";
 
 export const bookingRepo = {
+  findUnavailablePropertyIds: (from, to, now = new Date()) =>
+    Booking.distinct("property", {
+      $or: [
+        { status: "confirmed" },
+        { status: "pending", holdExpiresAt: { $gt: now } },
+      ],
+      checkIn: { $lt: to },
+      checkOut: { $gt: from },
+    }),
+
   findOverlappingForProperty: (propertyId, from, to) =>
     Booking.find(
       {
@@ -36,6 +46,25 @@ export const bookingRepo = {
 
   findById: (id) => Booking.findById(id),
 
+  cancelForGuest: (id, guest, now, cancellationReason) =>
+    Booking.findOneAndUpdate(
+      {
+        _id: id,
+        guest,
+        status: { $in: ["pending", "confirmed"] },
+        checkIn: { $gt: now },
+      },
+      {
+        $set: {
+          status: "cancelled",
+          cancelledAt: now,
+          holdExpiresAt: null,
+          ...(cancellationReason ? { cancellationReason } : {}),
+        },
+      },
+      { new: true, runValidators: true },
+    ),
+
   findReviewableForGuest: (property, guest, now = new Date()) =>
     Booking.find({
       property,
@@ -48,11 +77,12 @@ export const bookingRepo = {
       .lean(),
 
   findForGuest: (guest, options = {}) =>
-    Booking.find({ guest })
+    Booking.find({ guest, ...(options.filter || {}) })
       .sort({ createdAt: -1 })
       .skip(options.skip ?? 0)
       .limit(options.limit ?? 20)
-      .populate("property", "title city country thumbnail pricing.currency")
+      .populate("property", "title city country address state thumbnail pricing.currency cancellationPolicy")
+      .populate("host", "userName firstName lastName email phone")
       .lean(),
 
   findForHost: (host, options = {}) =>

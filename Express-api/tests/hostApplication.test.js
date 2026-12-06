@@ -14,7 +14,6 @@ const validPropertyBody = {
   category: "64c13ab08edf48a008793cac",
   title: "A quiet lakeside cabin",
   description: "A comfortable cabin with a lake view and a full kitchen.",
-  roomType: "entire_place",
   address: "10 Lake Road",
   city: "Nashik",
   state: "Maharashtra",

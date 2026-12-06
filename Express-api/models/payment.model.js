@@ -83,6 +83,9 @@ const paymentSchema = new mongoose.Schema(
 
     providerRefundId: { type: String, trim: true, default: null },
     refundStatus: { type: String, trim: true, default: null },
+    refundAmount: { type: Number, min: 0, default: 0 },
+    refundRequestedAmount: { type: Number, min: 0, default: 0 },
+    refundFailureReason: { type: String, trim: true, default: null },
 
     failureReason: {
       type: String,

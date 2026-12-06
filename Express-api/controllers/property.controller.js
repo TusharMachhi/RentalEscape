@@ -47,7 +47,7 @@ export const getHostApplications = async (req, res) => {
 };
 
 export const getAllProperties = async (req, res) => {
-  const query = req.query;
+  const query = req.validated.query;
 
   const properties = await propertyService.getAllProperties(query);
 

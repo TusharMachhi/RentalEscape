@@ -7,6 +7,8 @@ import {
   Settings,
   User,
   CircleQuestionMark,
+  CalendarDays,
+  Info,
   ShieldLock,
   LogOut,
   KeyRound,
@@ -35,6 +37,7 @@ const Menu = () => {
     clearAuthenticatedCache(queryClient);
     router.push("/login");
   };
+  const menuItemClass = "min-h-10 px-3 py-2 text-sm [&_svg:not([class*='size-'])]:size-4.5";
 
   return (
     <DropdownMenu>
@@ -46,23 +49,35 @@ const Menu = () => {
           <MenuIcon size={16} color="#474444" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent sideOffset={10}>
+      <DropdownMenuContent sideOffset={10} className="w-56 p-1.5">
         <DropdownMenuGroup>
+          <DropdownMenuItem asChild className={menuItemClass}>
+            <Link href="/about">
+              <Info />
+              <span>About EscapeRental</span>
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild className={menuItemClass}>
+            <Link href="/bookings">
+              <CalendarDays />
+              <span>Bookings</span>
+            </Link>
+          </DropdownMenuItem>
           {user && (
             <>
-              <DropdownMenuItem asChild>
+              <DropdownMenuItem asChild className={menuItemClass}>
                 <Link href="/profile">
                   <User />
                   <span>Profile</span>
                 </Link>
               </DropdownMenuItem>
-              <DropdownMenuItem asChild>
+              <DropdownMenuItem asChild className={menuItemClass}>
                 <Link href="/change-password">
                   <KeyRound />
                   <span>Change password</span>
                 </Link>
               </DropdownMenuItem>
-              <DropdownMenuItem asChild>
+              <DropdownMenuItem asChild className={menuItemClass}>
                 <Link href="/settings">
                   <Settings />
                   <span>Settings</span>
@@ -70,7 +85,7 @@ const Menu = () => {
               </DropdownMenuItem>
             </>
           )}
-          <DropdownMenuItem asChild>
+          <DropdownMenuItem asChild className={menuItemClass}>
             <Link href="/help">
               <CircleQuestionMark />
               <span>Help center</span>
@@ -80,12 +95,12 @@ const Menu = () => {
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
           {user ? (
-            <DropdownMenuItem onSelect={logout}>
+            <DropdownMenuItem onSelect={logout} className={menuItemClass}>
               <LogOut />
               <span>Sign out</span>
             </DropdownMenuItem>
           ) : (
-            <DropdownMenuItem asChild variant="destructive">
+            <DropdownMenuItem asChild variant="destructive" className={menuItemClass}>
               <Link href="/login">
                 <ShieldLock />
                 <span>Sign in</span>

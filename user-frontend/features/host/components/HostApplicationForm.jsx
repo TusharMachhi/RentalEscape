@@ -8,6 +8,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { currentUserQueryKey, useCurrentUser } from "@/features/auth/hooks/useCurrentUser.js";
 import { usePropertyCategories } from "@/features/categories/hooks/usePropertyCategories";
 import hostService from "@/features/host/services/host.service";
+import { SUPPORTED_CURRENCIES } from "@/features/properties/utils/currencyConfig.mjs";
 
 import {
   allowedTypes,
@@ -97,17 +98,16 @@ export default function HostApplicationPage() {
   };
 
   const submit = async () => {
-    const issue = [1, 3, 4, 5, 8, 9, 10, 11, 12].map(validate).find(Boolean);
+    const issue = [1, 2, 3, 4, 7, 8, 9, 10, 11].map(validate).find(Boolean);
     if (issue || !cover || photos.length < 4) {
       setError(issue || "Add a cover photo and at least four gallery photos.");
-      if (!cover || photos.length < 4) setStep(8);
+      if (!cover || photos.length < 4) setStep(7);
       return;
     }
     const payload = {
       category: values.category,
       title: values.title.trim(),
       description: values.description.trim(),
-      roomType: values.roomType,
       address: [values.address.trim(), values.addressLine2.trim()]
         .filter(Boolean)
         .join(", "),
@@ -325,40 +325,6 @@ export default function HostApplicationPage() {
           </>
         )}
         {step === 2 && (
-          <div className="mx-auto grid max-w-2xl gap-3">
-            {[
-              [
-                "entire_place",
-                "An entire place",
-                "Guests have the whole place to themselves.",
-              ],
-              [
-                "private_room",
-                "A room",
-                "Guests have their own room, plus access to shared spaces.",
-              ],
-              [
-                "shared_room",
-                "A shared room",
-                "Guests share a room with others.",
-              ],
-            ].map(([key, title, detail]) => (
-              <button
-                type="button"
-                key={key}
-                onClick={() => set("roomType", key)}
-                className={`flex items-center justify-between rounded-xl border p-5 text-left ${values.roomType === key ? "border-black bg-slate-50 ring-1 ring-black" : ""}`}
-              >
-                <span>
-                  <strong>{title}</strong>
-                  <small className="mt-1 block text-gray-500">{detail}</small>
-                </span>
-                <span aria-hidden="true">⌂</span>
-              </button>
-            ))}
-          </div>
-        )}
-        {step === 3 && (
           <>
             <p className="text-gray-600">
               Your exact address is shared with guests after they book.
@@ -373,7 +339,7 @@ export default function HostApplicationPage() {
             </div>
           </>
         )}
-        {step === 4 && (
+        {step === 3 && (
           <>
             <h2 className="text-xl font-semibold">
               Is the pin in the right spot?
@@ -391,7 +357,7 @@ export default function HostApplicationPage() {
             </div>
           </>
         )}
-        {step === 5 && (
+        {step === 4 && (
           <>
             <p className="text-gray-600">
               Share the overnight guest capacity and basics about your place.
@@ -410,7 +376,7 @@ export default function HostApplicationPage() {
             </label>
           </>
         )}
-        {step === 6 && (
+        {step === 5 && (
           <div className="grid items-center gap-8 py-8 sm:grid-cols-2">
             <div>
               <p className="text-sm font-medium">Step 2</p>
@@ -427,7 +393,7 @@ export default function HostApplicationPage() {
             </div>
           </div>
         )}
-        {step === 7 && (
+        {step === 6 && (
           <>
             <p className="text-gray-600">
               Tell guests which amenities they’ll find at your place.
@@ -460,7 +426,7 @@ export default function HostApplicationPage() {
             ))}
           </>
         )}
-        {step === 8 && (
+        {step === 7 && (
           <>
             <p className="text-gray-600">
               Add a cover and at least four gallery photos. JPEG, PNG, WebP, or
@@ -548,7 +514,7 @@ export default function HostApplicationPage() {
             </p>
           </>
         )}
-        {step === 9 && (
+        {step === 8 && (
           <>
             <p className="text-gray-600">
               Short titles work best. You can change it later.
@@ -559,7 +525,7 @@ export default function HostApplicationPage() {
             </p>
           </>
         )}
-        {step === 10 && (
+        {step === 9 && (
           <>
             <p className="text-gray-600">
               What makes your place special? Share what guests can expect.
@@ -579,7 +545,7 @@ export default function HostApplicationPage() {
             </label>
           </>
         )}
-        {step === 11 && (
+        {step === 10 && (
           <>
             <p className="text-gray-600">
               Choose whether guests can book automatically and the allowed stay
@@ -601,7 +567,7 @@ export default function HostApplicationPage() {
             </div>
           </>
         )}
-        {step === 12 && (
+        {step === 11 && (
           <>
             <p className="text-gray-600">
               Set your base nightly price and cleaning fee.
@@ -616,7 +582,7 @@ export default function HostApplicationPage() {
                   value={values.currency}
                   onChange={(event) => set("currency", event.target.value)}
                 >
-                  {["INR", "USD", "EUR", "GBP"].map((currency) => (
+                  {SUPPORTED_CURRENCIES.map((currency) => (
                     <option key={currency}>{currency}</option>
                   ))}
                 </select>
@@ -624,7 +590,7 @@ export default function HostApplicationPage() {
             </div>
           </>
         )}
-        {step === 13 && (
+        {step === 12 && (
           <>
             <p className="text-gray-600">
               Set expectations for guests before they book.
@@ -658,7 +624,7 @@ export default function HostApplicationPage() {
             </label>
           </>
         )}
-        {step === 14 && (
+        {step === 13 && (
           <>
             <p className="text-gray-600">
               Review the complete property submission. An administrator must
@@ -682,7 +648,6 @@ export default function HostApplicationPage() {
                     (category) => category._id === values.category,
                   )?.name,
                 ],
-                ["Property type", values.roomType.replaceAll("_", " ")],
                 [
                   "Location",
                   `${values.address} ${values.addressLine2}, ${values.city}, ${values.state}, ${values.country} ${values.postalCode}`,

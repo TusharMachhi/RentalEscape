@@ -39,7 +39,7 @@ export default function PropertyCarousel({ title, properties = [] }) {
 
     const firstCard = list.querySelector("[data-carousel-card]");
     const distance = firstCard
-      ? firstCard.getBoundingClientRect().width + 16
+      ? firstCard.getBoundingClientRect().width + 32
       : list.clientWidth * 0.8;
 
     list.scrollBy({ left: direction * distance, behavior: "smooth" });
@@ -71,7 +71,7 @@ export default function PropertyCarousel({ title, properties = [] }) {
         ref={listRef}
         onScroll={updateControls}
         aria-label={title}
-        className="flex min-w-0 snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-4 scrollbar-none [&::-webkit-scrollbar]:hidden"
+        className="flex min-w-0 snap-x snap-mandatory gap-8 overflow-x-auto overscroll-x-contain pb-4 scrollbar-none [&::-webkit-scrollbar]:hidden"
       >
         {properties.map((property) => (
           <div

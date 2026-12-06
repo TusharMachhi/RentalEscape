@@ -41,12 +41,6 @@ const propertySchema = new mongoose.Schema(
       maxlength: 5000,
     },
 
-    roomType: {
-      type: String,
-      enum: ["entire_place", "private_room", "shared_room"],
-      required: true,
-    },
-
     address: {
       type: String,
       required: true,

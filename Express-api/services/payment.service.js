@@ -54,12 +54,14 @@ const refundLatePayment = async (providerPaymentId, payment) => {
   );
   await paymentRepo.updateByOrderId(payment.providerOrderId, {
     providerPaymentId,
-    status: "refunded",
-    refundedAt: new Date(),
+    status: refund.status === "processed" ? "refunded" : payment.status,
+    refundedAt: refund.status === "processed" ? new Date() : null,
     providerRefundId: refund.id,
     refundStatus: refund.status,
+    refundAmount: refund.status === "processed" ? payment.amount : 0,
+    refundRequestedAmount: payment.amount,
   });
-  return true;
+  return refund.status === "processed";
 };
 
 const confirmCapturedPayment = async (payment, providerPaymentId) => {
@@ -105,7 +107,7 @@ const confirmCapturedPayment = async (payment, providerPaymentId) => {
         failureReason: null,
       });
     }
-    await refundLatePayment(providerPaymentId, payment);
+    const refunded = await refundLatePayment(providerPaymentId, payment);
     if (booking.status === "pending") {
       await bookingRepo.updateStatus(booking._id, "expired", {
         holdExpiresAt: null,
@@ -113,7 +115,9 @@ const confirmCapturedPayment = async (payment, providerPaymentId) => {
     }
     throw new ApiError(
       409,
-      "Booking hold expired; captured payment was refunded",
+      refunded
+        ? "Booking hold expired; captured payment was refunded"
+        : "Booking hold expired; the captured payment refund is still processing",
     );
   }
   return paymentRepo.updateByOrderId(payment.providerOrderId, {
@@ -125,6 +129,65 @@ const confirmCapturedPayment = async (payment, providerPaymentId) => {
 };
 
 export const paymentService = {
+  refundForCancellation: async (paymentId, refundAmount) => {
+    const payment = await paymentRepo.findById(paymentId);
+    if (!payment || !["paid", "partially_refunded"].includes(payment.status))
+      return { status: "not_paid", amount: 0, currency: payment?.currency || "INR" };
+    if (payment.provider !== "razorpay" || !payment.providerPaymentId)
+      return { status: "unavailable", amount: 0, currency: payment.currency };
+
+    const refundable = Math.max(0, payment.amount - (payment.refundAmount || 0));
+    const amount = Math.min(refundable, Number(refundAmount));
+    if (!Number.isFinite(amount) || amount <= 0)
+      return { status: "not_eligible", amount: 0, currency: payment.currency };
+
+    const claimed = await paymentRepo.claimRefund(payment._id, amount);
+    if (!claimed) {
+      const latest = await paymentRepo.findById(payment._id);
+      return {
+        status: latest?.refundStatus || "pending",
+        amount: latest?.refundAmount || amount,
+        currency: latest?.currency || payment.currency,
+      };
+    }
+
+    try {
+      const result = await providerCall((razorpay) =>
+        razorpay.payments.refund(payment.providerPaymentId, {
+          amount: Math.round(amount * 100),
+          notes: {
+            bookingId: payment.booking.toString(),
+            reason: "guest_booking_cancellation",
+          },
+        }),
+      );
+      const refundStatus = result.status || "pending";
+      const fullyRefunded = amount >= refundable;
+      const paymentStatus = refundStatus === "processed"
+        ? (fullyRefunded ? "refunded" : "partially_refunded")
+        : payment.status;
+      await paymentRepo.recordRefund(payment._id, {
+        status: paymentStatus,
+        refundStatus,
+        ...(refundStatus === "processed" ? { refundAmount: (payment.refundAmount || 0) + amount } : {}),
+        refundRequestedAmount: amount,
+        providerRefundId: result.id || null,
+        refundedAt: refundStatus === "processed" ? new Date() : null,
+        refundFailureReason: refundStatus === "failed" ? "Razorpay could not process the refund" : null,
+      });
+      return { status: refundStatus, amount, currency: payment.currency };
+    } catch {
+      // The provider may have accepted the request before a network failure.
+      // Keep it pending so a repeat click cannot create a duplicate refund.
+      await paymentRepo.recordRefund(payment._id, {
+        refundStatus: "pending",
+        refundRequestedAmount: amount,
+        refundFailureReason: null,
+      });
+      return { status: "pending", amount, currency: payment.currency };
+    }
+  },
+
   createOrder: async (userId, bookingId) => {
     const booking = await bookingRepo.findById(bookingId);
     if (!booking) throw new ApiError(404, "Booking not found");
@@ -241,6 +304,41 @@ export const paymentService = {
     }
 
     const payload = JSON.parse(rawBody.toString("utf8"));
+    const webhookEvent = event || payload.event;
+    if (webhookEvent?.startsWith("refund.")) {
+      const refund = payload.payload?.refund?.entity;
+      if (!refund?.payment_id)
+        return { received: true, ignored: true };
+      const payment = await paymentRepo.findByProviderPaymentId(refund.payment_id);
+      if (!payment) return { received: true, ignored: true };
+      if (eventId && payment.webhookEventIds?.includes(eventId))
+        return { received: true, duplicate: true };
+      const refundStatus = refund.status || webhookEvent.split(".")[1];
+      const currentRefundAmount = Number(refund.amount) / 100;
+      const sameRefundAlreadyRecorded = refund.id && refund.id === payment.providerRefundId && payment.refundStatus === "processed";
+      if (sameRefundAlreadyRecorded && refundStatus !== "processed")
+        return { received: true, stale: true };
+      const refundAmount = refundStatus === "processed"
+        ? (sameRefundAlreadyRecorded ? payment.refundAmount : (payment.refundAmount || 0) + currentRefundAmount)
+        : payment.refundAmount;
+      const paymentStatus = refundStatus === "processed"
+        ? (refundAmount >= payment.amount ? "refunded" : "partially_refunded")
+        : refundStatus === "failed"
+          ? (payment.refundAmount > 0 ? "partially_refunded" : "paid")
+          : payment.status;
+      await paymentRepo.recordRefund(payment._id, {
+        status: paymentStatus,
+        refundStatus,
+        refundAmount: Number.isFinite(refundAmount) ? refundAmount : payment.refundAmount,
+        refundRequestedAmount: Number.isFinite(currentRefundAmount) ? currentRefundAmount : payment.refundRequestedAmount,
+        providerRefundId: refund.id || payment.providerRefundId,
+        refundedAt: refundStatus === "processed" ? new Date() : payment.refundedAt,
+        refundFailureReason: refundStatus === "failed" ? "Razorpay could not process the refund" : null,
+      });
+      if (eventId) await paymentRepo.addWebhookEvent(payment.providerOrderId, eventId);
+      return { received: true };
+    }
+
     const entity = payload.payload?.payment?.entity;
     if (!entity?.order_id) {
       return { received: true, ignored: true };
@@ -250,7 +348,6 @@ export const paymentService = {
     if (eventId && payment.webhookEventIds?.includes(eventId))
       return { received: true, duplicate: true };
 
-    const webhookEvent = event || payload.event;
     if (webhookEvent === "payment.captured") {
       if (
         entity.status === "captured" &&

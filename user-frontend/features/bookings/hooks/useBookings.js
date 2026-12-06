@@ -8,8 +8,11 @@ import {
   getMyBookings,
 } from "@/features/bookings/services/booking.service";
 
-export const useMyBookings = () =>
-  useQuery({ queryKey: ["bookings", "mine"], queryFn: getMyBookings });
+export const useMyBookings = (filters = {}) =>
+  useQuery({
+    queryKey: ["bookings", "mine", filters],
+    queryFn: () => getMyBookings(filters),
+  });
 export const useBooking = (id) =>
   useQuery({
     queryKey: ["bookings", id],

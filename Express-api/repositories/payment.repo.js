@@ -3,8 +3,37 @@ import Payment from "../models/payment.model.js";
 export const paymentRepo = {
   create: (data) => new Payment(data).save(),
   findById: (id) => Payment.findById(id),
+  findByProviderPaymentId: (providerPaymentId) =>
+    Payment.findOne({ providerPaymentId }).select("+webhookEventIds"),
+  findLatestForBooking: (booking) =>
+    Payment.findOne({ booking })
+      .sort({ createdAt: -1 })
+      .select("booking user amount currency provider providerOrderId providerPaymentId status paidAt refundedAt providerRefundId refundStatus refundAmount refundRequestedAmount refundFailureReason createdAt")
+      .lean(),
+  findLatestForBookings: (bookings) =>
+    Payment.find({ booking: { $in: bookings } })
+      .sort({ createdAt: -1 })
+      .select("booking amount currency provider providerOrderId providerPaymentId status paidAt refundedAt providerRefundId refundStatus refundAmount refundRequestedAmount refundFailureReason createdAt")
+      .lean(),
+  claimRefund: (id, refundAmount) =>
+    Payment.findOneAndUpdate(
+      {
+        _id: id,
+      status: { $in: ["paid", "partially_refunded"] },
+        refundStatus: { $nin: ["initiated", "pending", "processed"] },
+      },
+      {
+        $set: {
+          refundStatus: "initiated",
+          refundRequestedAmount: refundAmount,
+          refundFailureReason: null,
+        },
+      },
+      { new: true },
+    ),
+  recordRefund: (id, update) =>
+    Payment.findByIdAndUpdate(id, { $set: update }, { new: true }),
   findByOrderId: (providerOrderId) => Payment.findOne({ providerOrderId }).select("+webhookEventIds"),
-  findLatestForBooking: (booking) => Payment.findOne({ booking }).sort({ createdAt: -1 }),
   addWebhookEvent: (providerOrderId, eventId) => Payment.updateOne(
     { providerOrderId }, { $addToSet: { webhookEventIds: eventId } },
   ),

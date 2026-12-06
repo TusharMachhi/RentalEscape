@@ -122,6 +122,12 @@ const bookingSchema = new mongoose.Schema(
       trim: true,
     },
 
+    cancellationPolicy: {
+      type: String,
+      enum: ["flexible", "moderate", "strict"],
+      default: "moderate",
+    },
+
     holdExpiresAt: {
       type: Date,
       default: null,

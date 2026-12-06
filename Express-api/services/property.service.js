@@ -76,7 +76,6 @@ export const propertyService = {
         category: data?.data.category,
         title: data?.data.title,
         description: data?.data.description,
-        roomType: data?.data.roomType,
         address: data?.data.address,
         city: data?.data.city,
         state: data?.data.state,
@@ -184,7 +183,7 @@ export const propertyService = {
   },
   getAllProperties: async (data) => {
     const page = Number(data.page) || 1;
-    const limit = Number(data.limit) || 24;
+    const limit = Math.min(20, Number(data.limit) || 20);
     const q = String(data.q || "").trim();
     const filter = { status: "approved" };
     if (data.category) {
@@ -192,14 +191,15 @@ export const propertyService = {
       if (!category) throw new ApiError(404, "Category not found");
       filter.category = category._id;
     }
-    if (data.roomType) filter.roomType = data.roomType;
-    if (q)
-      filter.title = {
-        $regex: q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
-        $options: "i",
-      };
+    if (q) {
+      const escapedQuery = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      filter.$or = ["title", "city", "state", "country"].map((field) => ({
+        [field]: { $regex: escapedQuery, $options: "i" },
+      }));
+    }
     if (data.minPrice !== undefined || data.maxPrice !== undefined) {
       filter["pricing.pricePerNight"] = {};
+      if (data.currency) filter["pricing.currency"] = data.currency;
       if (data.minPrice !== undefined)
         filter["pricing.pricePerNight"].$gte = Number(data.minPrice);
       if (data.maxPrice !== undefined)
@@ -224,6 +224,22 @@ export const propertyService = {
       filter["bookingRules.instantBooking"] = true;
     const amenities = buildAmenityPatterns(data.amenities);
     if (amenities.length) filter.amenities = { $all: amenities };
+    if (data.checkIn && data.checkOut) {
+      const checkIn = new Date(`${data.checkIn}T00:00:00.000Z`);
+      const checkOut = new Date(`${data.checkOut}T00:00:00.000Z`);
+      const nights = Math.ceil((checkOut - checkIn) / 86400000);
+      const unavailablePropertyIds = await bookingRepo.findUnavailablePropertyIds(
+        checkIn,
+        checkOut,
+      );
+      if (unavailablePropertyIds.length)
+        filter._id = { $nin: unavailablePropertyIds };
+      filter.blockedDates = {
+        $not: { $elemMatch: { $gte: data.checkIn, $lt: data.checkOut } },
+      };
+      filter["bookingRules.minimumNights"] = { $lte: nights };
+      filter["bookingRules.maximumNights"] = { $gte: nights };
+    }
     if (data.bbox) {
       const [west, south, east, north] = data.bbox.split(",").map(Number);
       filter.location = {

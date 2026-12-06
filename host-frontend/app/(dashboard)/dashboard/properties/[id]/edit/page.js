@@ -60,7 +60,7 @@ export default function EditPropertyPage() {
     if (!property) return;
 
     const data = new FormData();
-    for (const key of ["category", "title", "description", "roomType", "address", "city", "state", "country", "postalCode", "checkIn", "checkOut", "cancellationPolicy"]) {
+    for (const key of ["category", "title", "description", "address", "city", "state", "country", "postalCode", "checkIn", "checkOut", "cancellationPolicy"]) {
       if (property[key] === undefined) continue;
       const value = key === "category" ? (property.category?._id || property.category) : property[key];
       data.append(key, value);
@@ -124,7 +124,6 @@ export default function EditPropertyPage() {
             <label>Property title<input required minLength={5} maxLength={150} value={property.title || ""} onChange={(event) => setField("title", event.target.value)} /></label>
             <label>Description<textarea required minLength={20} maxLength={5000} rows={5} value={property.description || ""} onChange={(event) => setField("description", event.target.value)} /></label>
             <label>Property category<select value={property.category?._id || property.category || ""} onChange={(event) => setField("category", event.target.value)}>{unwrapList(categoriesQuery.data, "categories").map((category) => <option key={category._id} value={category._id}>{category.name || category.title}</option>)}</select></label>
-            <label>Room type<select value={property.roomType} onChange={(event) => setField("roomType", event.target.value)}><option value="entire_place">Entire place</option><option value="private_room">Private room</option><option value="shared_room">Shared room</option></select></label>
           </fieldset>
 
           <fieldset>

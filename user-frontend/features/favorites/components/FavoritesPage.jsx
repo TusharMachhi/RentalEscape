@@ -175,7 +175,7 @@ export default function FavoritesPage() {
           <span className="mx-auto grid size-14 place-items-center rounded-full bg-gray-100 text-gray-600"><Heart size={24} /></span>
           <h2 className="mt-5 text-lg font-semibold">No favorites yet</h2>
           <p className="mx-auto mt-2 max-w-sm text-sm text-gray-600">Tap the heart on a place you love and it’ll be saved here.</p>
-          <Link href="/search" className="mt-5 inline-flex rounded-lg bg-[#222222] px-5 py-3 text-sm font-semibold text-white hover:bg-black">Explore properties</Link>
+          <Link href="/" className="mt-5 inline-flex rounded-lg bg-[#222222] px-5 py-3 text-sm font-semibold text-white hover:bg-black">Explore properties</Link>
         </div>
       )}
     </section>

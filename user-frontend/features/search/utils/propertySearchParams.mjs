@@ -1,3 +1,8 @@
+import {
+  DEFAULT_CURRENCY,
+  SUPPORTED_CURRENCIES,
+} from "../../properties/utils/currencyConfig.mjs";
+
 const numberKeys = [
   "minPrice",
   "maxPrice",
@@ -14,6 +19,8 @@ const numberKeys = [
   "page",
 ];
 
+export const PROPERTY_PAGE_SIZE = 20;
+
 export function normalizeSearchParams(searchParams) {
   const params =
     searchParams instanceof URLSearchParams
@@ -24,15 +31,18 @@ export function normalizeSearchParams(searchParams) {
   if (q) filters.q = q;
   for (const key of [
     "category",
-    "roomType",
     "sort",
-    "bbox",
+    "checkIn",
+    "checkOut",
     "allowsPets",
     "instantBooking",
   ]) {
     const value = params.get(key)?.trim();
     if (value) filters[key] = value;
   }
+  const currency = params.get("currency")?.toUpperCase();
+  if (currency && SUPPORTED_CURRENCIES.includes(currency))
+    filters.currency = currency;
   for (const key of numberKeys) {
     const value = params.get(key);
     if (value !== null && value !== "" && Number.isFinite(Number(value)))
@@ -47,12 +57,48 @@ export function normalizeSearchParams(searchParams) {
     ),
   ].sort();
   if (amenities.length) filters.amenities = amenities.join(",");
+  if (
+    (filters.minPrice !== undefined || filters.maxPrice !== undefined) &&
+    !filters.currency
+  ) {
+    filters.currency = DEFAULT_CURRENCY;
+  }
   filters.sort ||= "recommended";
   filters.page ||= 1;
-  filters.limit = 24;
+  filters.limit = PROPERTY_PAGE_SIZE;
   return filters;
 }
 
+export function clearSearchFilters(current) {
+  const params = new URLSearchParams(current);
+  for (const key of [
+    "q",
+    "category",
+    "checkIn",
+    "checkOut",
+    "minPrice",
+    "maxPrice",
+    "currency",
+    "minGuests",
+    "maxGuests",
+    "minBedrooms",
+    "maxBedrooms",
+    "minBeds",
+    "maxBeds",
+    "minBathrooms",
+    "maxBathrooms",
+    "minRating",
+    "maxRating",
+    "amenities",
+    "allowsPets",
+    "instantBooking",
+    "bbox",
+    "page",
+    "sort",
+  ])
+    params.delete(key);
+  return params.toString();
+}
 export function filtersToQuery(filters) {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(filters)) {
@@ -71,6 +117,8 @@ export function filtersToQuery(filters) {
 
 export function updateSearchQuery(current, changes) {
   const params = new URLSearchParams(current);
+  // Drop the removed legacy room-type filter from old saved URLs.
+  params.delete("roomType");
   Object.entries(changes).forEach(([key, value]) => {
     if (value === undefined || value === null || value === "")
       params.delete(key);
